@@ -130,6 +130,33 @@ class HubSync:
             shutil.rmtree(stage, ignore_errors=True)
 
 
+def _download_prefix(self: "HubSync", prefix: str, dest: str | Path) -> dict[str, int]:
+    """Download every file under `prefix/` of the repo into `dest` (flattened below the prefix) and check each size
+    against the repo listing. Raises FileNotFoundError if nothing is there, HubVerifyError on a size mismatch.
+    Returns {relative path: size}."""
+    listing = self.list_files(prefix)
+    if not listing:
+        raise FileNotFoundError(f"Hub repo {self.repo_id} has no files under {prefix}/")
+    dest = Path(dest)
+    stage = Path(tempfile.mkdtemp(prefix="hub_dl_"))
+    try:
+        got: dict[str, int] = {}
+        for repo_path, size in listing.items():
+            local = Path(self.api.hf_hub_download(self.repo_id, repo_path, repo_type="model", local_dir=stage))
+            if local.stat().st_size != size:
+                raise HubVerifyError(f"downloaded {repo_path} has {local.stat().st_size} B, repo says {size} B")
+            got[repo_path[len(prefix) + 1:]] = size
+        shutil.rmtree(dest, ignore_errors=True)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(stage / prefix), str(dest))
+        return got
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
+HubSync.download_prefix = _download_prefix
+
+
 def restore_checkpoint(checkpoint_dir: str | Path, drive_dir: str | Path | None = None,
                        hub: HubSync | None = None) -> str:
     """Put a checkpoint where training resumes from (checkpoint_dir/latest): copy it from a Drive folder

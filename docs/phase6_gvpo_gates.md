@@ -167,3 +167,4 @@ Not run yet.
   dropped tasks. Descriptive only; G0 is unchanged.
 - **Expert optimality figure.** Section 1 states that the expert is optimal on 18 of 50 eval tasks. That figure has not been re-checked
   against `docs/phase6_diagnosis.md`; where the two differ, the diagnosis document is authoritative. No gate depends on it.
+- **Expert optimality figure, checked (2026-11-16).** The figure in section 1 (expert reward >= 0.999 on 18 of 50 eval tasks, 16 plans identical to the stored optimum) matches `docs/phase6_diagnosis.md` (section 1 table, row "Expert plan identical to the stored optimum": 16, expert reward >= 0.999 on 18). No change to section 1 or to any gate.
