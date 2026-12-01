@@ -184,6 +184,13 @@ def ref_logprob(model: Any, ids: Any, labels: Any, per_token: bool = False):
     return tokens if per_token else total
 
 
+def _require_finite(what: str, values: Sequence[float]) -> None:
+    """Fail loudly (never train on) a nan or infinite value."""
+    bad = [v for v in values if not math.isfinite(v)]
+    if bad:
+        raise FloatingPointError(f"non-finite {what}: {bad[:4]}")
+
+
 def _backward(loss: Any, scaler: Any) -> None:
     (scaler.scale(loss) if scaler is not None else loss).backward()
 
@@ -195,6 +202,7 @@ def gvpo_group_backward(model: Any, tokenizer: Any, device: str, episodes: Seque
     tens = [episode_tensors(e.messages, tokenizer, device) for e in episodes]
     lp = [float(sequence_logprob(model, i, l, grad=False)[0]) for i, l in tens]
     ref = [float(ref_logprob(model, i, l)) for i, l in tens]
+    _require_finite("log-probabilities", [*lp, *ref])
     w = gvpo_weights(rewards, lp, ref, beta)
     d = [a - b for a, b in zip(lp, ref)]
     d_mean = sum(d) / len(d)
@@ -223,6 +231,7 @@ def grpo_group_backward(model: Any, tokenizer: Any, device: str, episodes: Seque
         loss = (-(a * per.mean()) + kl_coef * kl) / n_total
         _backward(loss, scaler)
         log_ratio.append(float(total.detach()) - float(ref_tok.sum()))
+        _require_finite("GRPO log-ratio", log_ratio[-1:])
         loss_sum += float(loss.detach()) * n_total
     return {"weights": adv, "log_ratio": log_ratio, "loss_sum": loss_sum}
 
@@ -322,6 +331,14 @@ def _load_checkpoint(model, optimizer, scaler, cfg: GVPOConfig) -> tuple[int, li
 SampleFn = Callable[[Any, Any, str, str, int, int, GVPOConfig], "list[Episode]"]
 
 
+def step_line(rec: dict[str, Any], total_steps: int) -> str:
+    """One readable line per step: times, peak GPU memory (measured during the step), reward, identical groups, log-ratio, grad norm."""
+    gpu = "n/a" if rec.get("peak_gpu_gb") is None else f"{rec['peak_gpu_gb']:.2f} GB"
+    return (f"step {rec['step']}/{total_steps} | sampling {rec['sampling_s']:.1f}s | update {rec['update_s']:.1f}s | peak GPU {gpu} | "
+            f"mean reward {rec['mean_reward']:+.3f} | identical groups {rec['degenerate_groups']}/{rec['groups']} "
+            f"({rec['fraction_identical_groups']:.0%}) | mean log-ratio {rec['mean_log_ratio']:+.3f} | grad norm {rec['grad_norm']:.3f}")
+
+
 def train_gvpo(cfg: GVPOConfig, task_ids: Sequence[str], sample_fn: SampleFn,
                build: Callable[[GVPOConfig], tuple[Any, Any, str]] | None = None, hub: Any = None,
                stop_after_steps: int | None = None) -> dict[str, Any]:
@@ -349,12 +366,15 @@ def train_gvpo(cfg: GVPOConfig, task_ids: Sequence[str], sample_fn: SampleFn,
     elif log_path.exists():
         log_path.unlink()
     started, last_ckpt = time.time(), time.time()
+    skipped_in_row = 0
 
     def write_summary() -> dict[str, Any]:
         summary = {"model": cfg.model, "init_adapter": cfg.init_adapter, "algo": cfg.algo, "reward": cfg.reward,
                    "trainer": getattr(model, "trainer_name", "custom"), "training_seed": cfg.seed, "replay": cfg.replay,
                    "git_commit": git_commit, "git_dirty": git_dirty, "steps_done": step, "steps_total": cfg.steps,
-                   "resumed_from": resumed_from, "first_mean_reward": log[0]["mean_reward"] if log else None,
+                   "resumed_from": resumed_from,
+                   "scratch": bool(cfg.extra.get("scratch")), "counts_as_result": not cfg.extra.get("scratch"),
+                   "first_mean_reward": log[0]["mean_reward"] if log else None,
                    "last_mean_reward": log[-1]["mean_reward"] if log else None, "config": asdict(cfg),
                    "finished": step == cfg.steps}
         (out_dir / "train_summary.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
@@ -363,9 +383,16 @@ def train_gvpo(cfg: GVPOConfig, task_ids: Sequence[str], sample_fn: SampleFn,
     while step < cfg.steps:
         for g in optimizer.param_groups:
             g["lr"] = lr_at(cfg, step)
+        if torch.cuda.is_available():
+            torch.cuda.reset_peak_memory_stats()                 # peak is measured during this step, not at load
+        t_step = time.time()
         groups = []
         for j, tid in enumerate(tasks_for_step(task_ids, cfg, step)):
             groups.append(sample_fn(model, tok, device, tid, cfg.group_size, cfg.seed * 1_000_003 + step * 101 + j, cfg))
+        sampling_s = time.time() - t_step
+        for eps in groups:
+            _require_finite("episode rewards", [x for e in eps for x in (e.final_reward, e.total_return)])
+        t_update = time.time()
         model.train()
         optimizer.zero_grad(set_to_none=True)
         kept, skipped_long = [], 0
@@ -393,23 +420,35 @@ def train_gvpo(cfg: GVPOConfig, task_ids: Sequence[str], sample_fn: SampleFn,
         if scaler:
             scaler.unscale_(optimizer)
         grad_norm = float(torch.nn.utils.clip_grad_norm_(params, cfg.max_grad_norm))
+        if math.isnan(grad_norm) or (math.isinf(grad_norm) and scaler is None):
+            raise FloatingPointError(f"non-finite gradient norm ({grad_norm}) at step {step + 1}; nothing was saved for this step")
+        skipped_in_row = skipped_in_row + 1 if math.isinf(grad_norm) else 0     # fp16 overflow: the scaler skips the step
+        if skipped_in_row >= 3:
+            raise FloatingPointError("gradient overflow in 3 consecutive steps; stopping")
         if scaler:
             scaler.step(optimizer)
             scaler.update()
         else:
             optimizer.step()
         optimizer.zero_grad(set_to_none=True)
+        update_s = time.time() - t_update
+        _require_finite("trainable parameters", [float(p.detach().abs().sum()) for p in params])
+        peak_gb = torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else None
         step += 1
         flat = [e for g in groups for e in g]
         rec = {"step": step, "mean_reward": sum(float(getattr(e, cfg.reward)) for e in flat) / len(flat),
                "mean_final_reward": sum(e.final_reward for e in flat) / len(flat),
                "mean_total_return": sum(e.total_return for e in flat) / len(flat),
                "valid_rate": sum(e.valid for e in flat) / len(flat), "episodes": len(flat), "groups": used_groups,
-               "degenerate_groups": degenerate, "skipped_too_long": skipped_long,
+               "degenerate_groups": degenerate, "fraction_identical_groups": degenerate / max(1, used_groups),
+               "skipped_too_long": skipped_long, "sampling_s": round(sampling_s, 1), "update_s": round(update_s, 1),
+               "peak_gpu_gb": None if peak_gb is None else round(peak_gb, 2),
                "mean_log_ratio": sum(log_ratios) / len(log_ratios) if log_ratios else 0.0,
                "loss_proxy": loss_sum / max(1, n_total), "grad_norm": grad_norm, "lr": optimizer.param_groups[0]["lr"],
                "elapsed_s": round(time.time() - started, 1)}
+        _require_finite("step statistics", [rec["mean_reward"], rec["mean_log_ratio"], rec["loss_proxy"]])
         log.append(rec)
+        print(step_line(rec, cfg.steps), flush=True)
         print(json.dumps(rec), flush=True)
         with log_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec) + "\n")

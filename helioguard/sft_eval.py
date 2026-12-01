@@ -276,6 +276,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     p.add_argument("--device", default=None)
     p.add_argument("--greedy-only", action="store_true", help="skip the temperature 0.7 runs (integration checks)")
     p.add_argument("--hub-repo", default=None, help="private Hub repo for periodic eval uploads (token from HF_TOKEN)")
+    p.add_argument("--hub-subdir", default="", help="folder of the Hub repo for this run's eval files (e.g. A_seed0)")
     p.add_argument("--upload-every", type=int, default=10, help="episodes between Hub uploads")
     p.add_argument("--aggregate-only", action="store_true", help="summarise the saved episode files; load no model")
     a = p.parse_args(argv)
@@ -287,7 +288,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         hub = None
         if a.hub_repo:
             from verispace_engine.hub import HubSync
-            hub = HubSync(a.hub_repo)
+            hub = HubSync(a.hub_repo, subdir=a.hub_subdir)
         from verispace_engine.harness.backends import HFBackend
         summary = evaluate(HFBackend(a.model, device=a.device, adapter=a.adapter, base_adapter=a.base_adapter), a.n, out_dir=a.out, tag=a.tag,
                            greedy_only=a.greedy_only, hub=hub, upload_every=a.upload_every)

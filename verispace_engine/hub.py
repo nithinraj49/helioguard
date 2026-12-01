@@ -34,8 +34,10 @@ class HubVerifyError(RuntimeError):
 
 
 class HubSync:
-    def __init__(self, repo_id: str, token: str | None = None, api: Any = None, create: bool = True) -> None:
+    def __init__(self, repo_id: str, token: str | None = None, api: Any = None, create: bool = True,
+                 subdir: str = "") -> None:
         self.repo_id = repo_id
+        self.subdir = subdir.strip("/")            # every path below lives under this folder of the repo ("" = the root)
         token = token or os.environ.get("HF_TOKEN")
         if api is None:
             if not token:
@@ -48,6 +50,10 @@ class HubSync:
             if getattr(api.repo_info(repo_id, repo_type="model"), "private", None) is not True:
                 raise RuntimeError(f"Hub repo {repo_id} is not private; refusing to upload")
 
+    def remote_path(self, path: str) -> str:
+        """The repo path of a path given relative to this HubSync's subfolder."""
+        return f"{self.subdir}/{path}" if self.subdir else path
+
     # --- upload + verify -----------------------------------------------------------------------
     def upload(self, files: Mapping[str, str | Path | bytes], message: str, verbose: bool = True) -> dict[str, int]:
         """Upload {path_in_repo: local path or bytes} in one commit, then verify. Returns {path: size}."""
@@ -56,7 +62,7 @@ class HubSync:
         for repo_path, src in files.items():
             data = src if isinstance(src, bytes) else Path(src)
             size = len(data) if isinstance(data, bytes) else data.stat().st_size
-            ops.append(CommitOperationAdd(path_in_repo=repo_path, path_or_fileobj=data if isinstance(data, bytes) else str(data)))
+            ops.append(CommitOperationAdd(path_in_repo=self.remote_path(repo_path), path_or_fileobj=data if isinstance(data, bytes) else str(data)))
             expected[repo_path] = size
         self.api.create_commit(self.repo_id, ops, commit_message=message, repo_type="model")
         listing = self.list_files()
@@ -74,11 +80,13 @@ class HubSync:
         """{path: size} under prefix. A prefix (or a whole repo) with nothing in it yields {}: on an empty repo
         the Hub answers 404 'does not exist on main', which means 'no files yet', not an error."""
         out = {}
+        root = self.remote_path(prefix) if prefix else (self.subdir or None)
+        strip = len(self.subdir) + 1 if self.subdir else 0
         try:
-            for item in self.api.list_repo_tree(self.repo_id, path_in_repo=prefix, recursive=True, repo_type="model"):
+            for item in self.api.list_repo_tree(self.repo_id, path_in_repo=root, recursive=True, repo_type="model"):
                 size = getattr(item, "size", None)
                 if size is not None:                          # folders carry no size
-                    out[item.path] = int(size)
+                    out[item.path[strip:]] = int(size)
         except _not_found():
             return {}
         return out
@@ -102,7 +110,8 @@ class HubSync:
             return None
         with tempfile.TemporaryDirectory() as tmp:
             try:
-                p = self.api.hf_hub_download(self.repo_id, f"{CKPT_PREFIX}/STEP.json", repo_type="model", local_dir=tmp)
+                p = self.api.hf_hub_download(self.repo_id, self.remote_path(f"{CKPT_PREFIX}/STEP.json"), repo_type="model",
+                                             local_dir=tmp)
             except _not_found():
                 return None
             return json.loads(Path(p).read_text(encoding="utf-8"))
@@ -116,10 +125,10 @@ class HubSync:
         stage = Path(tempfile.mkdtemp(prefix="hub_ckpt_", dir=dest.parent if dest.parent.exists() else None))
         try:
             for p, size in listing.items():
-                got = Path(self.api.hf_hub_download(self.repo_id, p, repo_type="model", local_dir=stage))
+                got = Path(self.api.hf_hub_download(self.repo_id, self.remote_path(p), repo_type="model", local_dir=stage))
                 if got.stat().st_size != size:
                     raise HubVerifyError(f"downloaded {p} has {got.stat().st_size} B, repo says {size} B")
-            src = stage / CKPT_PREFIX
+            src = stage / self.remote_path(CKPT_PREFIX)
             step = int(json.loads((src / "STEP.json").read_text(encoding="utf-8"))["step"])
             (src / "STEP.json").unlink()
             shutil.rmtree(dest, ignore_errors=True)
@@ -142,13 +151,14 @@ def _download_prefix(self: "HubSync", prefix: str, dest: str | Path) -> dict[str
     try:
         got: dict[str, int] = {}
         for repo_path, size in listing.items():
-            local = Path(self.api.hf_hub_download(self.repo_id, repo_path, repo_type="model", local_dir=stage))
+            local = Path(self.api.hf_hub_download(self.repo_id, self.remote_path(repo_path), repo_type="model",
+                                                  local_dir=stage))
             if local.stat().st_size != size:
                 raise HubVerifyError(f"downloaded {repo_path} has {local.stat().st_size} B, repo says {size} B")
             got[repo_path[len(prefix) + 1:]] = size
         shutil.rmtree(dest, ignore_errors=True)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(stage / prefix), str(dest))
+        shutil.move(str(stage / self.remote_path(prefix)), str(dest))
         return got
     finally:
         shutil.rmtree(stage, ignore_errors=True)

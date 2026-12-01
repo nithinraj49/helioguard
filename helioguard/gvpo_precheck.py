@@ -151,7 +151,7 @@ def restore_precheck_progress(hub, path: str | Path) -> int:
     local_n = len(load_groups(path))
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
-        got = Path(hub.api.hf_hub_download(hub.repo_id, remote_name, repo_type="model", local_dir=tmp))
+        got = Path(hub.api.hf_hub_download(hub.repo_id, hub.remote_path(remote_name), repo_type="model", local_dir=tmp))
         remote_n = len(load_groups(got))
         if remote_n > local_n:
             path.parent.mkdir(parents=True, exist_ok=True)
