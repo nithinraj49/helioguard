@@ -168,3 +168,14 @@ Not run yet.
 - **Expert optimality figure.** Section 1 states that the expert is optimal on 18 of 50 eval tasks. That figure has not been re-checked
   against `docs/phase6_diagnosis.md`; where the two differ, the diagnosis document is authoritative. No gate depends on it.
 - **Expert optimality figure, checked (2026-11-16).** The figure in section 1 (expert reward >= 0.999 on 18 of 50 eval tasks, 16 plans identical to the stored optimum) matches `docs/phase6_diagnosis.md` (section 1 table, row "Expert plan identical to the stored optimum": 16, expert reward >= 0.999 on 18). No change to section 1 or to any gate.
+- **Protocol event (2026-12-02): crash at step 10 of arm A, seed 0; fix; resume. No gate changed.** The registered run A seed 0 (Drive folder
+  `gvpo/A_seed0`, not a scratch run) crashed on Colab at step 10 in `scaler.step(optimizer)` with `AssertionError: No inf checks were
+  recorded for this optimizer`. Steps 1 to 9 ran, and the step-9 checkpoint is verified on Drive and on the Hub. Cause: a step can end with no
+  gradient at all (every group's samples identical, so every GVPO weight is 0 and no backward runs, or every group left out); the GradScaler then
+  has recorded nothing to step. The fix, commit `1ba0b8db032186f68becbbd56990c08141148a51`, skips the optimizer step explicitly when no
+  parameter has a gradient, logs the step as `no_update: true` with grad norm 0, prints "NO UPDATE" for it, and counts it in the run summary
+  (`no_update_steps`); the step counter, learning-rate schedule and RNG advance as for any step, so a resumed run equals an uninterrupted one.
+  Steps that have gradients are numerically unchanged (checked against values recorded before the fix, for GVPO and GRPO). The run resumes
+  from the step-9 checkpoint with the same config; step 10 draws the same samples (the sampling seed is a function of seed and step) and is
+  now either a counted no-update step or a normal step. No hyperparameter, reward, sampler, loss or gate was changed, and no result had been
+  evaluated. Reported as a protocol event, not a change to the registered run.
