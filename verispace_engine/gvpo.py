@@ -331,12 +331,20 @@ def _load_checkpoint(model, optimizer, scaler, cfg: GVPOConfig) -> tuple[int, li
 SampleFn = Callable[[Any, Any, str, str, int, int, GVPOConfig], "list[Episode]"]
 
 
+def _make_scaler(device: str, model: Any):
+    """A GradScaler for fp16 weights on a GPU, otherwise None (a seam for tests)."""
+    import torch
+    use = device == "cuda" and any(p.dtype == torch.float16 for p in model.parameters())
+    return torch.amp.GradScaler("cuda") if use else None
+
+
 def step_line(rec: dict[str, Any], total_steps: int) -> str:
     """One readable line per step: times, peak GPU memory (measured during the step), reward, identical groups, log-ratio, grad norm."""
     gpu = "n/a" if rec.get("peak_gpu_gb") is None else f"{rec['peak_gpu_gb']:.2f} GB"
     return (f"step {rec['step']}/{total_steps} | sampling {rec['sampling_s']:.1f}s | update {rec['update_s']:.1f}s | peak GPU {gpu} | "
             f"mean reward {rec['mean_reward']:+.3f} | identical groups {rec['degenerate_groups']}/{rec['groups']} "
-            f"({rec['fraction_identical_groups']:.0%}) | mean log-ratio {rec['mean_log_ratio']:+.3f} | grad norm {rec['grad_norm']:.3f}")
+            f"({rec['fraction_identical_groups']:.0%}) | mean log-ratio {rec['mean_log_ratio']:+.3f} | grad norm {rec['grad_norm']:.3f}"
+            + (" | NO UPDATE (no gradient this step: optimizer step skipped)" if rec.get("no_update") else ""))
 
 
 def train_gvpo(cfg: GVPOConfig, task_ids: Sequence[str], sample_fn: SampleFn,
@@ -352,8 +360,7 @@ def train_gvpo(cfg: GVPOConfig, task_ids: Sequence[str], sample_fn: SampleFn,
     model, tok, device = (build or build_policy)(cfg)
     params = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(params, lr=cfg.lr, weight_decay=cfg.weight_decay)
-    use_scaler = device == "cuda" and any(p.dtype == torch.float16 for p in model.parameters())
-    scaler = torch.amp.GradScaler("cuda") if use_scaler else None
+    scaler = _make_scaler(device, model)
     if hub is not None:
         _restore_from_hub_if_newer(cfg, hub)
     step, log = _load_checkpoint(model, optimizer, scaler, cfg)
@@ -373,6 +380,7 @@ def train_gvpo(cfg: GVPOConfig, task_ids: Sequence[str], sample_fn: SampleFn,
                    "trainer": getattr(model, "trainer_name", "custom"), "training_seed": cfg.seed, "replay": cfg.replay,
                    "git_commit": git_commit, "git_dirty": git_dirty, "steps_done": step, "steps_total": cfg.steps,
                    "resumed_from": resumed_from,
+                   "no_update_steps": sum(bool(r.get("no_update")) for r in log),
                    "scratch": bool(cfg.extra.get("scratch")), "counts_as_result": not cfg.extra.get("scratch"),
                    "first_mean_reward": log[0]["mean_reward"] if log else None,
                    "last_mean_reward": log[-1]["mean_reward"] if log else None, "config": asdict(cfg),
@@ -417,19 +425,27 @@ def train_gvpo(cfg: GVPOConfig, task_ids: Sequence[str], sample_fn: SampleFn,
                      else grpo_group_backward(model, tok, device, eps, rewards, cfg.kl_coef, n_total, scaler))
             loss_sum += stats["loss_sum"]
             log_ratios += stats["log_ratio"]
-        if scaler:
-            scaler.unscale_(optimizer)
-        grad_norm = float(torch.nn.utils.clip_grad_norm_(params, cfg.max_grad_norm))
-        if math.isnan(grad_norm) or (math.isinf(grad_norm) and scaler is None):
-            raise FloatingPointError(f"non-finite gradient norm ({grad_norm}) at step {step + 1}; nothing was saved for this step")
-        skipped_in_row = skipped_in_row + 1 if math.isinf(grad_norm) else 0     # fp16 overflow: the scaler skips the step
-        if skipped_in_row >= 3:
-            raise FloatingPointError("gradient overflow in 3 consecutive steps; stopping")
-        if scaler:
-            scaler.step(optimizer)
-            scaler.update()
+        # A step can end with no gradient at all: every group had identical rewards AND identical log-probability
+        # shifts (so all weights are zero and no backward ran), or a group was left out. The GradScaler cannot step
+        # an optimizer it recorded no inf-checks for ("No inf checks were recorded"), so such a step is skipped
+        # explicitly, counted, and logged; the step counter, learning-rate schedule and RNG advance as usual.
+        no_update = not any(p.grad is not None for p in params)
+        if no_update:
+            grad_norm = 0.0
         else:
-            optimizer.step()
+            if scaler:
+                scaler.unscale_(optimizer)
+            grad_norm = float(torch.nn.utils.clip_grad_norm_(params, cfg.max_grad_norm))
+            if math.isnan(grad_norm) or (math.isinf(grad_norm) and scaler is None):
+                raise FloatingPointError(f"non-finite gradient norm ({grad_norm}) at step {step + 1}; nothing was saved for this step")
+            skipped_in_row = skipped_in_row + 1 if math.isinf(grad_norm) else 0     # fp16 overflow: the scaler skips the step
+            if skipped_in_row >= 3:
+                raise FloatingPointError("gradient overflow in 3 consecutive steps; stopping")
+            if scaler:
+                scaler.step(optimizer)
+                scaler.update()
+            else:
+                optimizer.step()
         optimizer.zero_grad(set_to_none=True)
         update_s = time.time() - t_update
         _require_finite("trainable parameters", [float(p.detach().abs().sum()) for p in params])
@@ -441,7 +457,7 @@ def train_gvpo(cfg: GVPOConfig, task_ids: Sequence[str], sample_fn: SampleFn,
                "mean_total_return": sum(e.total_return for e in flat) / len(flat),
                "valid_rate": sum(e.valid for e in flat) / len(flat), "episodes": len(flat), "groups": used_groups,
                "degenerate_groups": degenerate, "fraction_identical_groups": degenerate / max(1, used_groups),
-               "skipped_too_long": skipped_long, "sampling_s": round(sampling_s, 1), "update_s": round(update_s, 1),
+               "skipped_too_long": skipped_long, "no_update": no_update, "sampling_s": round(sampling_s, 1), "update_s": round(update_s, 1),
                "peak_gpu_gb": None if peak_gb is None else round(peak_gb, 2),
                "mean_log_ratio": sum(log_ratios) / len(log_ratios) if log_ratios else 0.0,
                "loss_proxy": loss_sum / max(1, n_total), "grad_norm": grad_norm, "lr": optimizer.param_groups[0]["lr"],
