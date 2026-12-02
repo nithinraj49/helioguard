@@ -6,8 +6,8 @@ ROOT = Path(__file__).parent.parent
 
 def test_gates_doc_records_the_crash_and_the_fix_without_changing_a_gate():
     text = (ROOT / "docs" / "phase6_gvpo_gates.md").read_text(encoding="utf-8")
-    sec = text[text.index("## 10."):]
-    for needle in ("Protocol event", "step 10", "A seed 0", "step-9 checkpoint", "No inf checks were recorded", "No gate",
+    sec = " ".join(text[text.index("## 10."):].split())
+    for needle in ("Protocol event", "step 10", "arm A, seed 0", "step-9 checkpoint", "No inf checks were recorded", "No gate",
                    "no_update_steps"):
         assert needle in sec, needle
 
