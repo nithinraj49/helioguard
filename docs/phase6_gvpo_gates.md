@@ -154,12 +154,12 @@ paired against the SFT greedy result. Gates computed with `helioguard/gvpo_gates
 hyperparameter was changed. Small summaries are in `results/phase6/gvpo/` (`outcome_analysis.json`, per-seed train and eval summaries and training curves);
 the raw episode files stay local and are not committed.
 
-**Verdict: no demonstrated improvement.** G1 and G3 pass; G2, G4 and G5 fail; G0 is not evaluated here (see below). GVPO is said to improve on the SFT model only if
-G0 to G5 all hold (section 7), so the result reads "no demonstrated improvement", whatever G0 turns out to be.
+**Verdict: no demonstrated improvement.** G0, G1 and G3 pass; G2, G4 and G5 fail. GVPO is said to improve on the SFT model only if
+G0 to G5 all hold (section 7), so the result reads "no demonstrated improvement".
 
 | Gate | Rule | Measured | Verdict |
 |---|---|---|---|
-| G0 precheck | at least 40% of the 100 precheck groups have non-identical `final_reward` | **not evaluated**: the precheck summary file was not available to this analysis | not evaluated; it cannot change the verdict, since G2, G4 and G5 already fail |
+| G0 precheck | at least 40% of the 100 precheck groups have non-identical `final_reward` | 83 of 100 groups had non-identical `final_reward` (83%; 17 identical) against the 40% threshold, from `results/phase6/local/precheck_summary.json` | **pass** |
 | G1 format | valid-submission rate >= 0.90 in each seed | 1.00, 1.00, 1.00 | **pass** |
 | G2 improvement (primary) | paired mean difference vs SFT, 95% CI lower bound above 0 | +0.0405 (95% CI -0.0177 to +0.1282) | **fail** |
 | G3 value | mean final reward 95% CI lower bound above +0.743 | +0.8651 (95% CI +0.8031 to +0.9152) | **pass** |
@@ -201,10 +201,10 @@ The training reward shows no consistent rise (each step uses two different tasks
 
 ### Protocol notes and what this does not show
 - Seed 0 resumed from the step-9 checkpoint after the crash recorded in section 10: its steps 1 to 9 ran on the code before the fix (commit `f27d8db`, the version whose `scaler.step` line crashed), steps 10 to 30 on `c7e3fbe` (the commit in its `train_summary.json`). Seeds 1 and 2 ran on `c7e3fbe`. All three finished 30 of 30 steps, were not scratch runs, and were evaluated identically (final checkpoint, greedy, one attempt, the notebook's final evaluation cell); there was no temperature 0.7 condition for GVPO.
-- **Arms B (GRPO) and C (outcome-only) were not run at the time of writing.** Section 10 fixes the order: arm A with 3 seeds first, then B, then C. This result concerns arm A only, so the secondary comparisons (A against B, A against C) do not exist yet. The reason B and C had not been started is not recorded in the repository.
+- **Arms B (GRPO) and C (outcome-only).** Arm A showed no demonstrated improvement; arms B and C were not run at the time of writing, for time and compute reasons, and may be added later as exploratory sections that cannot change this verdict. Section 10 fixes the order (A, then B, then C), so the secondary comparisons (A against B, A against C) do not exist yet.
 - The run is short, as accepted before the precheck (section 10): 60 task groups per seed. A null here may reflect the short budget and not the method; it is reported as "no demonstrated improvement", not as evidence against GVPO. Also, no per-step reward covers the decision step (section 2), so the step+final signal adds only tool-call shaping to the final reward.
 - Three seeds and 50 tasks give wide intervals; the seed-to-seed spread (seed 2 differs from seed 0 on 29 tasks and from seed 1 on 28, while seeds 0 and 1 differ on 10) is as large as the effect being tested.
-- No extra seeds, steps or arms are added to rescue a failed gate (section 7). Any follow-up needs a new dated section and cannot change this verdict. The G0 value is to be added from the precheck summary when it is on file.
+- No extra seeds, steps or arms are added to rescue a failed gate (section 7). Any follow-up needs a new dated section and cannot change this verdict.
 
 **Next step: discuss before any further runs.**
 
