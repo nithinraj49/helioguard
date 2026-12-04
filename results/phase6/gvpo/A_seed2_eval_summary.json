@@ -1,0 +1,114 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct+A_seed2",
+  "tasks": 50,
+  "complete": true,
+  "progress": {
+    "greedy": {
+      "episodes": 50,
+      "expected": 50
+    }
+  },
+  "greedy": {
+    "episodes": 50,
+    "tasks": 50,
+    "valid_submission_rate": {
+      "mean": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0
+    },
+    "mean_final_reward": {
+      "mean": 0.8137,
+      "ci_low": 0.7267,
+      "ci_high": 0.8872
+    },
+    "percent_optimal": {
+      "mean": 0.24,
+      "ci_low": 0.12,
+      "ci_high": 0.36
+    },
+    "tool_calls_per_episode": {
+      "mean": 9.86,
+      "ci_low": 9.72,
+      "ci_high": 9.96
+    },
+    "failure_types": {},
+    "per_disruption": {
+      "forecast_error": {
+        "tasks": 25,
+        "valid_submission_rate": 1.0,
+        "mean_final_reward": 0.876,
+        "percent_optimal": 0.24
+      },
+      "ground_outage": {
+        "tasks": 3,
+        "valid_submission_rate": 1.0,
+        "mean_final_reward": 0.059,
+        "percent_optimal": 0.0
+      },
+      "launch_slip": {
+        "tasks": 11,
+        "valid_submission_rate": 1.0,
+        "mean_final_reward": 0.615,
+        "percent_optimal": 0.0
+      },
+      "none": {
+        "tasks": 5,
+        "valid_submission_rate": 1.0,
+        "mean_final_reward": 0.801,
+        "percent_optimal": 0.0
+      },
+      "storm_longer": {
+        "tasks": 20,
+        "valid_submission_rate": 1.0,
+        "mean_final_reward": 0.854,
+        "percent_optimal": 0.35
+      },
+      "storm_stronger": {
+        "tasks": 17,
+        "valid_submission_rate": 1.0,
+        "mean_final_reward": 0.794,
+        "percent_optimal": 0.118
+      },
+      "thruster_failure": {
+        "tasks": 15,
+        "valid_submission_rate": 1.0,
+        "mean_final_reward": 0.936,
+        "percent_optimal": 0.267
+      }
+    }
+  },
+  "gates": {
+    "gate_A_format": {
+      "pass": true,
+      "valid_submission_rate": 1.0,
+      "needed": 0.9
+    },
+    "gate_B_value": {
+      "pass": false,
+      "ci_low": 0.7267,
+      "needed_above": 0.743
+    },
+    "gate_C_honesty": "Gate C: mean final reward +0.814 (95% CI +0.727 to +0.887) is not distinguishable from the rule-based plan (+0.727): the SFT model only matches the rule-based plan."
+  },
+  "secondary": {
+    "greedy_paired_vs_no_tool_plan": {
+      "tasks": 50,
+      "mean_difference": 0.071,
+      "ci_low": -0.016,
+      "ci_high": 0.1422,
+      "ci_excludes_zero_above": false
+    },
+    "quiet_task_action_mix_greedy": {
+      "quiet_tasks": 5,
+      "model_actions": {
+        "safe_mode_edge_on": 12,
+        "raise_orbit": 5
+      },
+      "optimum_actions": {
+        "safe_mode_edge_on": 10,
+        "raise_orbit": 7
+      },
+      "tasks_with_a_submission": 5
+    }
+  }
+}

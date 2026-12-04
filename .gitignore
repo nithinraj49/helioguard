@@ -19,3 +19,8 @@ results/phase7/cache/
 
 # Phase 6 local-only run logs (never committed)
 results/phase6/local/
+
+# Raw GVPO arm A run folders copied from Colab (never committed; small summaries live in results/phase6/gvpo/)
+A_seed0/
+A_seed1/
+A_seed2/

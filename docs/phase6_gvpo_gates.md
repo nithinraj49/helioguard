@@ -149,7 +149,64 @@ file, and mirrors every checkpoint to a private Hub repo with a verified listing
 
 ## 9. Outcome
 
-Not run yet.
+Measured 2026-12-04 on the 50 held-out eval tasks, greedy, one attempt, final (step 30) checkpoint of arm A (GVPO, step+final reward), seeds 0, 1 and 2,
+paired against the SFT greedy result. Gates computed with `helioguard/gvpo_gates.py` (`evaluate_gates`); no gate, threshold, metric, seed count, step count or
+hyperparameter was changed. Small summaries are in `results/phase6/gvpo/` (`outcome_analysis.json`, per-seed train and eval summaries and training curves);
+the raw episode files stay local and are not committed.
+
+**Verdict: no demonstrated improvement.** G1 and G3 pass; G2, G4 and G5 fail; G0 is not evaluated here (see below). GVPO is said to improve on the SFT model only if
+G0 to G5 all hold (section 7), so the result reads "no demonstrated improvement", whatever G0 turns out to be.
+
+| Gate | Rule | Measured | Verdict |
+|---|---|---|---|
+| G0 precheck | at least 40% of the 100 precheck groups have non-identical `final_reward` | **not evaluated**: the precheck summary file was not available to this analysis | not evaluated; it cannot change the verdict, since G2, G4 and G5 already fail |
+| G1 format | valid-submission rate >= 0.90 in each seed | 1.00, 1.00, 1.00 | **pass** |
+| G2 improvement (primary) | paired mean difference vs SFT, 95% CI lower bound above 0 | +0.0405 (95% CI -0.0177 to +0.1282) | **fail** |
+| G3 value | mean final reward 95% CI lower bound above +0.743 | +0.8651 (95% CI +0.8031 to +0.9152) | **pass** |
+| G4 consistency | paired difference above 0 in each seed | +0.0643, +0.0680, **-0.0109** | **fail** (seed 2) |
+| G5 percent optimal | seed-averaged percent optimal above SFT's 24% | 24.0% (95% CI 14.0% to 34.7%): equal to SFT, not above | **fail** |
+
+Reference points: SFT +0.825 (CI +0.717 to +0.908, 24% optimal), no-tool plan +0.743, tool-informed expert +0.948 (CI +0.926 to +0.969). Arm A's mean (+0.865) is above
+the SFT point estimate and below the expert, and its CI (+0.803 to +0.915) lies below the expert's. G3 passes (the bar is the no-tool plan), but the paired comparison against SFT (G2) does not exclude zero.
+
+### Per seed (greedy, 50 tasks, against SFT)
+
+| Seed | Mean final reward (95% CI) | Paired difference vs SFT (95% CI) | Percent optimal | Tasks better / worse / unchanged | Became / lost optimal | `no_update_steps` (of 30) |
+|---|---|---|---|---|---|---|
+| 0 | +0.8890 (+0.8241 to +0.9398) | +0.0643 (-0.0051 to +0.1613) | 22% (11) | 3 / 5 / 42 | 0 / 1 | 8 |
+| 1 | +0.8927 (+0.8298 to +0.9417) | +0.0680 (+0.0031 to +0.1596) | 26% (13) | 5 / 1 / 44 | 1 / 0 | 6 |
+| 2 | +0.8137 (+0.7267 to +0.8872) | -0.0109 (-0.0830 to +0.0847) | 24% (12) | 10 / 19 / 21 | 5 / 5 | 8 |
+
+Seed 1 taken alone has a paired CI that excludes zero (lower bound +0.0031); that is descriptive, G2 is decided on the seed average. The 90 training steps contained 22 no-update
+steps (24%): steps with no gradient, skipped explicitly after the fix recorded below. Tool calls per episode stayed at 9.86 in every seed.
+
+### Per-task changes (descriptive)
+
+- **Seeds 0 and 1 barely moved the model:** 42 and 44 of the 50 tasks have exactly the SFT reward; seed 2 changed 29 tasks (21 identical). Mean absolute per-task difference between seeds: 0 vs 1 0.030, 0 vs 2 0.125, 1 vs 2 0.109.
+- **One task improved in all three seeds:** `eval_storm_20010512_2` (SFT -0.846; A +0.990, +0.896, +0.990). It was one of SFT's three window-rule violations in `docs/phase6_diagnosis.md`. `eval_storm_20110429_5`, another of the three (SFT -0.121), went to +0.993 in seeds 0 and 1 and to -0.427 in seed 2. The third violation, `eval_storm_20120714_0`, stayed at -0.263 in all three seeds. No task got worse in all three seeds.
+- **Largest drops:** seed 0 `eval_storm_20020911_2` -0.243; seed 1 `eval_storm_20221130_9` -0.244; seed 2 `eval_storm_20020110_6` -0.544, `eval_storm_20210425_2` -0.447, `eval_storm_20220203_0` -0.402, `eval_storm_20000128_8` -0.322.
+- **Where the measured gain comes from (post hoc, descriptive, not a gate; CIs use a different task order than the gate code so they differ in the third decimal):** the seed-averaged paired difference is +0.0405 on all 50 tasks,
+  +0.0045 (CI -0.024 to +0.040) without `eval_storm_20010512_2`, and -0.0088 (CI -0.029 to +0.013) without it and `eval_storm_20110429_5`. The mean improvement is accounted for by one or two tasks that SFT got badly wrong; on the other 48 tasks there is no detectable change.
+
+### Training curves (from `train_log.jsonl`; 30 steps x 2 tasks x 8 attempts per run)
+
+| Seed | Mean group reward (`total_return`), steps 1-10 to 21-30 | Identical-reward groups, steps 1-10 to 21-30 | Mean log-ratio to the SFT reference, steps 1-10 to 21-30 | Grad norm (median / max) | No-update steps |
+|---|---|---|---|---|---|
+| 0 | 1.096 to 0.981 | 30% to 60% (all steps 47%) | +0.63 to +0.96 | 0.26 / 3.39 | 8: steps 10, 13, 15, 19, 22, 23, 25, 26 |
+| 1 | 0.955 to 1.184 | 15% to 60% (40%) | +0.17 to +0.51 | 0.17 / 1.91 | 6: steps 11, 21, 26, 27, 29, 30 |
+| 2 | 1.144 to 1.129 | 20% to 50% (48%) | +0.30 to +0.64 | 0.20 / 1.95 | 8: steps 12, 13, 15, 17, 18, 20, 23, 24 |
+
+The training reward shows no consistent rise (each step uses two different tasks, so it is noisy). The share of groups with identical rewards roughly doubled by the end, so late steps carried less signal; the policy stayed close to the SFT reference
+(largest mean |log-ratio| per step 1.0 to 2.4), in line with 42 and 44 tasks being unchanged in seeds 0 and 1. Peak GPU memory was 7.7 GB; about 190 s sampling and 75 s update per step.
+
+### Protocol notes and what this does not show
+- Seed 0 resumed from the step-9 checkpoint after the crash recorded in section 10: its steps 1 to 9 ran on the code before the fix (commit `f27d8db`, the version whose `scaler.step` line crashed), steps 10 to 30 on `c7e3fbe` (the commit in its `train_summary.json`). Seeds 1 and 2 ran on `c7e3fbe`. All three finished 30 of 30 steps, were not scratch runs, and were evaluated identically (final checkpoint, greedy, one attempt, the notebook's final evaluation cell); there was no temperature 0.7 condition for GVPO.
+- **Arms B (GRPO) and C (outcome-only) were not run at the time of writing.** Section 10 fixes the order: arm A with 3 seeds first, then B, then C. This result concerns arm A only, so the secondary comparisons (A against B, A against C) do not exist yet. The reason B and C had not been started is not recorded in the repository.
+- The run is short, as accepted before the precheck (section 10): 60 task groups per seed. A null here may reflect the short budget and not the method; it is reported as "no demonstrated improvement", not as evidence against GVPO. Also, no per-step reward covers the decision step (section 2), so the step+final signal adds only tool-call shaping to the final reward.
+- Three seeds and 50 tasks give wide intervals; the seed-to-seed spread (seed 2 differs from seed 0 on 29 tasks and from seed 1 on 28, while seeds 0 and 1 differ on 10) is as large as the effect being tested.
+- No extra seeds, steps or arms are added to rescue a failed gate (section 7). Any follow-up needs a new dated section and cannot change this verdict. The G0 value is to be added from the precheck summary when it is on file.
+
+**Next step: discuss before any further runs.**
 
 ## 10. Clarifications (2026-11-13, before the precheck and any GVPO run; no gate changed)
 
