@@ -1,9 +1,9 @@
 # CLAUDE.md: HelioGuard (Earth-orbit storm decisions)
 
 HelioGuard turns solar-storm forecasts into physics-verified decisions for satellite fleets.
-It is a quantum-augmented agent: Qwen reasons and calls tools (physics, PennyLane QAOA,
-PennyLane hybrid QNN) inside a multi-turn RL environment, trained with GVPO on
-Verifiable Process Rewards (VPR).
+It is an AI decision system with quantum tools (simulated): Qwen reasons and calls tools (physics, PennyLane QAOA,
+PennyLane hybrid QNN) inside a multi-turn RL environment. It was fine-tuned with SFT; GVPO training on
+Verifiable Process Rewards (VPR) was tried and showed no demonstrated improvement (docs/phase6_gvpo_gates.md).
 
 Read first, every session: `docs/PROJECT.md` (design), `docs/ROADMAP.md` (phases).
 UI reference: `docs/prototype/helioguard_console.html` (open in a browser).

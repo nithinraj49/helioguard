@@ -11,6 +11,13 @@ Part of the VeriSpace platform, alongside the Quantum-Clock Navigator
 
 Prepared by: \[Founder name\], AI Decision Scientist
 
+**Status note (measured results only).** This is the original design document (version 1.1, October 2026). Sentences in the future or design tense are plans, not results.
+What has been measured so far: the physics verifier, environment, five tools and harness are built and tested; the scripted tool-informed expert scores +0.948 mean final reward on the 50 held-out tasks.
+A Qwen2.5-1.5B model fine-tuned on traces from that scripted expert (SFT) learned the output format and copied the expert's tool calls, but **failed Gate B** (+0.825, 95% CI +0.717 to +0.908; the lower bound had to exceed +0.743) and **only matches the rule-based plan** (+0.727).
+GVPO training from the SFT model (arm A, 3 seeds, 30-step budget) showed **no demonstrated improvement** (G2, G4 and G5 failed; mean +0.865; paired difference against SFT +0.0405, 95% CI -0.0177 to +0.1282); the GRPO baseline and the outcome-only ablation were not run.
+The QAOA benchmark beats uniform sampling but does not solve the problem beyond about 8 to 12 qubits, and **no quantum advantage is claimed or seen**; the hybrid QNN density correction **failed its gates** and is disabled.
+Phases 8 and 9 are not started. See `README.md` and the gate documents in `docs/` for the numbers.
+
 ## 1. The aim behind this project
 
 This project was started with a clear personal aim: to build a working
@@ -44,21 +51,26 @@ higher orbits. Forecasts of these storms exist. What is missing is the
 step from forecast to decision: what each specific satellite, launch,
 and ground station should do, and when.
 
-HelioGuard closes that gap. A language model reasons step by step from a
-storm alert to asset-specific actions. Every step is checked by a
-physics verifier before it counts, and the model is trained on those
-verified rewards with Group Variance Policy Optimization (GVPO) using
-Verifiable Process Rewards (VPR). A quantum layer built on PennyLane
-schedules the response across a whole fleet (QAOA), and a hybrid quantum
-neural network learns corrections to the atmosphere model from real
-satellite decay. Decisions are designed to remain sound even when the
-forecast is wrong.
+HelioGuard is an attempt to close that gap. A language model reasons
+step by step from a storm alert to asset-specific actions. Every step is
+checked by a physics verifier before it counts. The design was to train
+the model on those verified rewards with Group Variance Policy
+Optimization (GVPO) using Verifiable Process Rewards (VPR); that was
+tried and showed no demonstrated improvement over supervised
+fine-tuning (see the status note above). Quantum tools built on
+PennyLane run on classical simulators: QAOA schedules a fleet and was
+benchmarked against OR-Tools (no quantum advantage is claimed), and a
+hybrid quantum neural network for atmosphere-model corrections was
+tested on real satellite decay and failed its gates, so it is disabled.
+Making decisions robust to forecast error is a design aim and has not
+been demonstrated.
 
-**Status:** Phase 1 is complete. A working physics verifier replays the
-February 2022 Starlink storm, scores AI decision traces step by step,
-and has produced the project's first finding: once the storm hit, every
-in-orbit option still lost the satellite, and the decision that mattered
-was the one made before deployment.
+**Status:** Phases 1 to 5 are complete, Phase 6 (SFT and GVPO) is done
+with the negative result above, and Phase 7 has its QAOA scaling
+benchmark. The first finding from the physics verifier stands: in the
+February 2022 replay, once the storm hit every in-orbit option still
+lost the satellite, and the decision that mattered was the one made
+before deployment.
 
 ## 3. Where this project sits: Earth-orbit space
 
@@ -408,7 +420,7 @@ against a strong, physics-based environment.
 | **Part**                               | **Role, in plain terms**                                                   | **Makes the system smarter?**                  |
 |----------------------------------------|----------------------------------------------------------------------------|------------------------------------------------|
 | Language model                         | The reasoning mind: understands situations, reasons step by step, explains | Starting point                                 |
-| Reinforcement learning (GVPO with VPR) | Practice with a strict teacher: attempts, scores, improves                 | Yes: this is the learning engine               |
+| Reinforcement learning (GVPO with VPR) | Practice with a strict teacher: attempts, scores, improves                 | Planned as the learning engine; tried once, no demonstrated improvement |
 | RL environment and verifier            | The teacher and the exams, built on physics                                | Only as good as we make it                     |
 | Knowledge (physics models, real data)  | Textbooks and real-world experience                                        | Grows as real data is added                    |
 | Quantum (QAOA, QNN)                    | Specialist tools for specific sub-problems                                 | No: sharpens specific parts, not the reasoning |
@@ -418,10 +430,9 @@ satellite operations and flight-dynamics engineer, within the physics
 its verifier contains. It becomes a domain expert, not a general
 scientist, and it does not discover new physics on its own.
 
-**Current status.** Partly built. The verifier (the reward function) and
-two scenarios (February 2022 storm and a quiet case) exist in Python.
-The environment wrapper, scenario generator, harness, and training loop
-are planned for phases 2 and 5.
+**Current status.** The verifier, environment, scenario generator,
+harness and training loop are built and tested. Measured outcomes are in
+the status note at the top of this document and in `README.md`.
 
 **The environment (built in Claude Code as a first-class deliverable).**
 A Gymnasium-style environment with four parts: a scenario generator that
@@ -465,8 +476,10 @@ space reasoning.
 The final design makes quantum part of the decision itself. The language
 model (Qwen) is the decision-maker, and it reasons with tools, including
 quantum ones, the way an engineer reasons with solvers. This is a
-quantum-augmented agent: Qwen remains a classical model, and the quantum
-methods do the sub-problems they suit.
+AI decision system with quantum tools (simulated): Qwen remains a
+classical model, and the quantum tools are meant for the sub-problems
+they suit. On classical simulators they have not beaten classical
+methods.
 
 | **Tool**               | **What it returns**                                           | **Kind**                             |
 |------------------------|---------------------------------------------------------------|--------------------------------------|
@@ -575,7 +588,7 @@ group-centred rewards of -0.5 and +0.5.
 | 3\. Tools                     | simulate_decay, check_feasibility, min_safe_altitude, qaoa_schedule (PennyLane plus OR-Tools), qnn_density_correction | Each tool unit-tested; QAOA and QNN reported against baselines              |
 | 4\. Multi-turn RL environment | Scenario generator, tool execution, step verifier, tool-use costs, held-out sets, loophole tests                      | Thousands of scenarios; wrong answers fail every rule                       |
 | 5\. Harness                   | Prompt templates, strict parser, rollout sampling, logging, evaluation against rule-based and base-model baselines    | One command runs a full evaluation                                          |
-| 6\. GVPO training             | Qwen (1.5B to 4B) with LoRA; curriculum from easy to hard storms; ablations                                           | Trained agent beats the base model and the rule baseline on held-out storms |
+| 6\. GVPO training             | Qwen (1.5B to 4B) with LoRA; curriculum from easy to hard storms; ablations                                           | Planned criterion: trained agent improves on the base model and the rule baseline on held-out storms. NOT MET: SFT only matches the rule-based plan; GVPO showed no demonstrated improvement |
 | 7\. Quantum benchmarks        | QAOA at larger sizes, QNN on real decay data, quantum RL sub-policy experiment                                        | Published tables against classical methods                                  |
 | 8\. Product app               | Backend API, live NOAA and CelesTrak feeds, console UI from the prototype, deployment guardrail                       | An operator can load a fleet and get verified recommendations               |
 | 9\. Release                   | README, teaching notebooks, preprint draft, LinkedIn posts                                                            | Public repository and first post                                            |

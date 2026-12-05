@@ -24,3 +24,18 @@ results/phase6/local/
 A_seed0/
 A_seed1/
 A_seed2/
+
+# Release hygiene (docs/release_audit.md): never commit credentials, model weights, orbital kernels or raw element data
+.env.*
+!.env.example
+*.safetensors
+*.pt
+*.bin
+*.bsp
+*.bpc
+*.tls
+*.tpc
+*.3le
+# GVPO run output folders (the small committed summaries live in results/phase6/gvpo/)
+results/phase6/gvpo_*/
+

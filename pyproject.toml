@@ -3,6 +3,9 @@ name = "helioguard"
 version = "0.1.0"
 description = "Physics-verified storm decisions for satellites in Earth orbit"
 requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Nithin Raj" }]
 dependencies = ["pydantic>=2", "numpy", "pymsis>=0.13", "sgp4"]
 
 [project.optional-dependencies]
