@@ -231,7 +231,7 @@ Five tools on the engine `Tool` protocol, in `helioguard/tools/`. Spacecraft val
 |---|---|---|
 | `simulate_decay` | hourly altitude for an action under the scenario's storm | the Phase 1 physics (reentry hour 35.3 for edge-on, Feb 2022 multiplier case) |
 | `check_feasibility` | thrust versus drag, both in mN | 85.1 mN drag against 70 mN thrust |
-| `min_safe_altitude` | lowest altitude where raising works | the project document: about 218, 228 and 243 km at x1.5, x2, x3 density |
+| `min_safe_altitude` | lowest altitude where raising works | the project document: about 217, 228 and 243 km (live tool value at x1.5: 217.2 km) at x1.5, x2, x3 density |
 | `qaoa_schedule` | one action per asset, one raise per ground window, as a QUBO solved by PennyLane QAOA on `lightning.qubit` | OR-Tools CP-SAT and the exact optimum, always returned alongside |
 | `qnn_density_correction` | NRLMSIS density times a learned correction (6 qubits, AngleEmbedding + StronglyEntanglingLayers + linear head, 61 parameters) | a same-size MLP (57 parameters) and uncorrected NRLMSIS; **disabled until it passes the held-out check** |
 

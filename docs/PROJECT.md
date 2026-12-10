@@ -556,7 +556,7 @@ storm-replay web page.
 
 Under illustrative spacecraft parameters (260 kg, Cd 2.2, 4 square
 metres raising area, 1.5 square metres edge-on, 70 mN thrust), raising
-becomes feasible from about 218 km in this storm, 228 km at double
+becomes feasible from about 217 km in this storm, 228 km at double
 density, and 243 km at triple density. A naive AI trace scored 0 of 4
 verified steps; a physics-aware trace scored 4 of 4, giving GVPO
 group-centred rewards of -0.5 and +0.5.
