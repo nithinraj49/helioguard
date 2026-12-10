@@ -50,5 +50,11 @@ Model reference: Emmert, J. T., et al. (2021), "NRLMSIS 2.0: A whole-atmosphere 
 | **CelesTrak GP and SATCAT** | Test fixtures only: `tests/fixtures/tle_51461.txt`, `tests/fixtures/gp_51461.csv` (one element set and one GP record for STARLINK-3181, NORAD 51461) and `tests/fixtures/satcat_2022-010.csv` (21 catalogue rows for the 2022-010 launch). **Source: celestrak.org, fetched 2026-10-19** (stated in `tests/test_celestrak_data.py`) | No terms are stated on the CelesTrak space-weather page. Keep these fixtures to this single element set and catalogue extract; they can be replaced by synthetic equivalents without changing any result (see `docs/release_audit.md`, item 5). |
 | **Space-Track.org** (US Space Force catalogue) | Used on the author's machine to calibrate ballistic coefficients and build the QNN training intervals (`helioguard/data/spacetrack.py`) | **Raw Space-Track data is not redistributed.** The Space-Track user agreement restricts redistribution of raw data such as TLEs. This repository contains no Space-Track downloads: credentials are read from the environment or a git-ignored `.env`, downloads are cached in a git-ignored `.cache/`, and the committed `reports/*.json` hold only derived statistics (a median ballistic coefficient, object ids, counts and mean errors). The only element-set text in the Space-Track code's tests is a **synthetic** fixture (invented objects 99001 and 99002). To reproduce those reports you need your own Space-Track account. |
 
+## Vendored in the demo page (`demo/vendor/`)
+| Item | Version | Licence | Notes |
+|---|---|---|---|
+| three.js | r128 (`three.min.js`, from the three.js r128 release via cdnjs) | MIT (Copyright 2010-2021 three.js authors); text in `demo/vendor/three/LICENSE.txt` | Vendored so the page makes no third-party request. Not loaded by the page until the 3D view is added. |
+| Barlow Condensed (weights 400, 600, 700, Latin subset, woff2) | 5.0.8 (Fontsource build, via jsDelivr) | SIL Open Font License 1.1 (Copyright 2017 The Barlow Project Authors); text in `demo/vendor/fonts/OFL.txt` | Used for headings. The files were downloaded once and are served from the page's own folder. |
+
 ## Not third-party
 Spacecraft, fleets, altitudes, thrust values and rewards in the tasks are synthetic and **illustrative**, not operator data. Storm dates and Kp series are real (see GFZ above).

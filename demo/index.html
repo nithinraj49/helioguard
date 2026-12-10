@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HelioGuard: storm replay</title>
+<meta name="description" content="A replay of a geomagnetic storm for an illustrative satellite. Recommendation only; a person decides.">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#story">Skip to the replay</a>
+
+<header class="topbar">
+  <div class="topbar-row">
+    <span class="brand">HELIOGUARD</span>
+    <h1 id="page-title" data-text-key="scenario:title"></h1>
+    <span class="badge">ILLUSTRATIVE</span>
+  </div>
+  <p class="topbar-sub"><span data-text-key="scenario:subtitle"></span></p>
+  <p class="topbar-reco">Recommendation only; a person decides.</p>
+</header>
+
+<main id="story">
+
+  <section id="storm" aria-labelledby="h-storm">
+    <h2 id="h-storm">What happened</h2>
+    <p class="lead">This replay follows a geomagnetic storm that hit satellites in low orbit. Solar activity heats the upper atmosphere and makes the thin air at orbital height denser, so a satellite feels more drag and sinks faster.</p>
+    <p>The bars are the real Kp index, a standard measure of geomagnetic activity, in three-hour steps. A higher bar means a more disturbed day.</p>
+    <div id="kp-grid" class="kp-grid"></div>
+    <p class="kp-summary" id="kp-summary"></p>
+    <p class="note" id="kp-credit"></p>
+    <p class="note">Only the air-density multiplier used in this replay is illustrative. The Kp values are real.</p>
+  </section>
+
+  <section id="satellite" aria-labelledby="h-sat">
+    <h2 id="h-sat">The satellite in this replay</h2>
+    <p><span data-text-key="scenario:labels.illustrative_note"></span></p>
+    <dl class="spec" id="spec"></dl>
+  </section>
+
+  <section id="orbit" aria-labelledby="h-orbit">
+    <h2 id="h-orbit">What happens to the orbit</h2>
+    <p>Altitude over the replay for three possible actions, in calm air and in the stress case. If a line reaches the red re-entry level, the satellite is lost.</p>
+    <div class="legend" id="legend" aria-hidden="true"></div>
+    <div class="charts" id="charts"></div>
+    <p class="note" data-stress-note>The storm panel uses a density multiplier, not the measured storm. Raising the orbit is drawn dotted there because the physics below says it cannot be done.</p>
+    <div class="table-wrap">
+      <table id="outcomes">
+        <caption>Outcome of each action over the replay</caption>
+        <thead><tr><th scope="col">Action</th><th scope="col">Calm sky</th><th scope="col">Stress case</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="physics" aria-labelledby="h-phys">
+    <h2 id="h-phys">What the physics says</h2>
+    <p>To raise an orbit, thrust has to be larger than drag. Drag depends on the air density and on how the satellite is turned: flat to the flow, or edge-on.</p>
+    <div class="two" id="thrust-tables"></div>
+    <h3>Lowest altitude at which raising the orbit works</h3>
+    <p>For several density multipliers. All of these multipliers are illustrative.</p>
+    <div class="table-wrap">
+      <table id="minalt">
+        <thead><tr><th scope="col">Density multiplier</th><th scope="col">Lowest workable altitude</th><th scope="col">Replay start</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="decision" aria-labelledby="h-dec">
+    <h2 id="h-dec">The recommended decision</h2>
+    <div id="decision-body"></div>
+  </section>
+
+  <section id="briefing" aria-labelledby="h-brief">
+    <h2 id="h-brief">Briefing</h2>
+    <p>The same numbers as plain text, ready to copy.</p>
+    <pre id="briefing-text" tabindex="0"></pre>
+    <p><button type="button" id="copy-briefing">Copy briefing</button> <span id="copy-status" role="status"></span></p>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <p class="topbar-reco">Recommendation only; a person decides. HelioGuard does not command or control any spacecraft.</p>
+  <div id="notices"></div>
+</footer>
+</body>
+</html>

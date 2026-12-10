@@ -10,6 +10,7 @@ dependencies = ["pydantic>=2", "numpy", "pymsis>=0.13", "sgp4"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+browser = ["playwright"]          # page tests drive an installed Edge or Chrome; no browser download needed
 tools = ["pennylane>=0.40", "pennylane-lightning", "ortools", "torch"]
 quantum = ["pennylane>=0.40", "pennylane-lightning", "scipy"]
 harness = ["transformers", "requests", "torch"]
