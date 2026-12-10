@@ -45,7 +45,7 @@ Style from the prototype: dark console, Barlow Condensed headings, orange accent
 | 2 | The satellite in this replay | Illustrative satellite (mass, area, thrust) and start altitude, each marked illustrative | `scenario.json` |
 | 3 | What happens to the orbit | Altitude over 48 h for three actions (raise orbit, edge-on safe mode, hold), calm sky against the storm; 2D chart and 3D globe with a time slider | `decay.json` |
 | 4 | What the physics says | Thrust against drag in mN for each action, the lowest altitude at which raising works at x1.5, x2 and x3 | `feasibility.json` |
-| 5 | Recommended decision | The action the physics ranking gives under this scenario, why, and the finding that the decision that mattered came before deployment (210 km is below the 218 km at which raising works under x1.5) | `decision.json` |
+| 5 | Recommended decision | The action the physics ranking gives under this scenario, why, and the finding that the decision that mattered came before deployment (210 km is below the 217 km at which raising works under x1.5) | `decision.json` |
 | 6 | Briefing | Plain-English briefing built from the same numbers, with a **Copy briefing** button | `briefing.json` |
 | 7 | Under the hood (collapsed) | How the numbers are made; the tools; the verifier and its step checks (naive 0 of 4, physics-aware 4 of 4); measured benchmarks (QAOA, QNN, language-model experiments, section 6); data sources and licences | `benchmarks.json`, `provenance.json` |
 | 8 | Footer | Notices (section 6.3) | static text |
@@ -59,7 +59,7 @@ All files go in `site/data/` (the Space's `data/` folder). Every file is produce
 |---|---|---|---|
 | `scenario.json` | Satellite (`STARLINK_LIKE`), the storm (`FEB_2022`: 210 km, x1.5, 48 h) and the calm control (`FEB_2022_QUIET`), all flagged illustrative | `helioguard/scenarios.py` | `tests/test_phase1_baseline.py` |
 | `decay.json` | Hourly altitude for raise, edge-on and hold, calm and storm; re-entry hour where it happens | `helioguard/tools/physics_tools.py: SimulateDecay.run(action, hours)` (which wraps `physics.simulate(sample_every_s=3600)`) | README Phase 0 table: 31.8 h, 35.3 h, 19.9 h, 13.2 h; about 243 km and 166 km |
-| `feasibility.json` | Drag and thrust in mN per action; `min_safe_altitude` at x1.5, x2, x3 | `CheckFeasibility.run`, `MinSafeAltitude.run(storm_multiplier=...)` | 85.1 mN against 70 mN; 218, 228, 243 km (`tests/test_physics_tools.py`) |
+| `feasibility.json` | Drag and thrust in mN per action; `min_safe_altitude` at x1.5, x2, x3 | `CheckFeasibility.run`, `MinSafeAltitude.run(storm_multiplier=...)` | 85.1 mN against 70 mN; 217, 228, 243 km (`tests/test_physics_tools.py`) |
 | `decision.json` | The ranked actions and the recommended one; the two verifier traces and their step results | `helioguard/verifier.py: best_action`, `verify_trace` (the same calls as `demo.py`) | `tests/test_phase1_baseline.py` (naive 0 of 4, physics-aware 4 of 4) |
 | `kp_feb2022.json` | 3-hourly Kp for 3 to 5 Feb 2022, with source and licence fields | `helioguard/data/noaa.py: load_space_weather` over `tests/fixtures/sw_feb2022.csv` | `tests/test_noaa_data.py` |
 | `briefing.json` | The briefing text and the copy text, filled from the files above by a fixed template (no free-form text) | exporter template | the data files above |
@@ -78,7 +78,7 @@ The Space is a static folder (`index.html`, `assets/`, `data/`, a `README.md` wi
 ### 4.4 Test plan (numbers on the page must match the repository's results files)
 Tests first, as always. All run offline.
 1. **Exporter against the tools.** Re-run each tool in the test and compare to the exported JSON value by value (decay series, drag and thrust, min safe altitude, ranking). A change to the physics fails the test.
-2. **Locked numbers.** `decay.json` and `feasibility.json` contain the README Phase 0 and Phase 3 numbers (31.8 h, 35.3 h, 19.9 h, 13.2 h; 85.1 mN against 70 mN; 218, 228 and 243 km; about 243 km and 166 km in calm air).
+2. **Locked numbers.** `decay.json` and `feasibility.json` contain the README Phase 0 and Phase 3 numbers (31.8 h, 35.3 h, 19.9 h, 13.2 h; 85.1 mN against 70 mN; 217, 228 and 243 km; about 243 km and 166 km in calm air).
 3. **Results consistency.** Every figure in `benchmarks.json` equals the value in its source file (`results/phase7/summary.json`, the QNN report, the SFT and GVPO summaries); the verdict words equal the gate documents' ("Gate B failed", "no demonstrated improvement", "failed its gates", "no quantum advantage").
 4. **Page equals data.** A static check that every `data-key` in the built HTML exists in the data, and that the visible text contains no numeric literal outside an allow-list (years, section numbers). A headless-browser test (Playwright; marked slow/optional) loads the page, checks no console errors, that each rendered number equals its JSON value, that the 2D/3D toggle works, and that **Under the hood** is collapsed on load.
 5. **Briefing.** The copy button puts exactly `briefing.json`'s text on the clipboard; every number in it appears in the data; it contains "recommendation only".
