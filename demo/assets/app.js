@@ -243,6 +243,36 @@ function renderNotices() {
   for (const k of ["nrlmsis", "space_track", "kp_credit", "licence"]) box.append(el("p", {}, txt(`scenario:notices.${k}`)));
 }
 
+// ---- 2D / 3D switch ------------------------------------------------------------------------------------------------------
+function setupViews() {
+  const b2 = document.getElementById("view-2d"), b3 = document.getElementById("view-3d");
+  const chartView = document.getElementById("chart-view"), globeView = document.getElementById("globe-view");
+  const note = document.getElementById("globe-note");
+  let globeReady = false;
+  const show = (three) => {
+    chartView.hidden = three; globeView.hidden = !three;
+    b2.setAttribute("aria-pressed", three ? "false" : "true");
+    b3.setAttribute("aria-pressed", three ? "true" : "false");
+  };
+  const fallback = () => {
+    b3.disabled = true; b3.setAttribute("aria-disabled", "true");
+    note.textContent = "This browser cannot draw the 3D globe, so only the 2D chart is shown.";
+    note.hidden = false;
+    show(false);
+  };
+  if (!window.HGGlobe || !window.HGGlobe.webglAvailable()) { fallback(); b2.addEventListener("click", () => show(false)); return; }
+  b2.addEventListener("click", () => show(false));
+  b3.addEventListener("click", () => {
+    if (!globeReady) {
+      try {
+        globeReady = window.HGGlobe.init({ data: D, colors: COLORS, reentryColor: "#ff6b6b", el, num, txt, stressLabel });
+      } catch (e) { fallback(); return; }
+    }
+    show(true);
+    window.dispatchEvent(new Event("resize"));
+  });
+}
+
 // ---- boot ----------------------------------------------------------------------------------------------------------------
 function fail(msg) {
   document.body.dataset.errors = ((document.body.dataset.errors || "") + " " + msg).trim();
@@ -257,7 +287,7 @@ async function main() {
   })));
   FILES.forEach((f, i) => { D[f] = loaded[i]; });
   for (const n of document.querySelectorAll("[data-text-key]")) n.textContent = get(n.getAttribute("data-text-key"));
-  renderKp(); renderSpec(); renderCharts(); renderOutcomes(); renderPhysics(); renderDecision(); renderBriefing(); renderNotices();
+  renderKp(); renderSpec(); renderCharts(); renderOutcomes(); renderPhysics(); renderDecision(); renderBriefing(); renderNotices(); setupViews();
   document.body.dataset.ready = "1";
 }
 main().catch((e) => fail(String(e.message || e)));

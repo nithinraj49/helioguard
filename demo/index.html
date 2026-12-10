@@ -6,6 +6,8 @@
 <title>HelioGuard: storm replay</title>
 <meta name="description" content="A replay of a geomagnetic storm for an illustrative satellite. Recommendation only; a person decides.">
 <link rel="stylesheet" href="assets/style.css">
+<script src="vendor/three/three.min.js" defer></script>
+<script src="assets/globe.js" defer></script>
 <script src="assets/app.js" defer></script>
 </head>
 <body>
@@ -42,9 +44,31 @@
   <section id="orbit" aria-labelledby="h-orbit">
     <h2 id="h-orbit">What happens to the orbit</h2>
     <p>Altitude over the replay for three possible actions, in calm air and in the stress case. If a line reaches the red re-entry level, the satellite is lost.</p>
+    <div class="view-switch" role="group" aria-label="Choose a view">
+      <button type="button" id="view-2d" class="seg" aria-pressed="true">2D chart</button>
+      <button type="button" id="view-3d" class="seg" aria-pressed="false">3D globe</button>
+    </div>
+    <p class="note" id="globe-note" hidden></p>
     <div class="legend" id="legend" aria-hidden="true"></div>
-    <div class="charts" id="charts"></div>
-    <p class="note" data-stress-note>The storm panel uses a density multiplier, not the measured storm. Raising the orbit is drawn dotted there because the physics below says it cannot be done.</p>
+    <div id="chart-view">
+      <div class="charts" id="charts"></div>
+      <p class="note" data-stress-note>The storm panel uses a density multiplier, not the measured storm. Raising the orbit is drawn dotted there because the physics below says it cannot be done.</p>
+    </div>
+    <div id="globe-view" hidden>
+      <div class="globe-controls">
+        <button type="button" id="globe-play" aria-pressed="false">Play</button>
+        <label class="globe-time">Time <input type="range" id="globe-hour" min="0" max="0" step="1" value="0"></label>
+        <span id="globe-hour-label" class="globe-hour-label"></span>
+        <fieldset class="globe-scen"><legend>Show</legend>
+          <label><input type="radio" name="globe-scen" value="calm" checked> Calm sky</label>
+          <label><input type="radio" name="globe-scen" value="storm"> Stress case</label>
+        </fieldset>
+      </div>
+      <p id="globe-stress" class="globe-stress" hidden></p>
+      <div id="globe-canvas" class="globe-canvas" tabindex="0" role="img" aria-label="Globe with the three orbit paths. Drag or use the arrow keys to turn it."></div>
+      <ul id="globe-readouts" class="globe-readouts"></ul>
+      <p class="note" id="globe-exaggeration">Visual aid, not to scale: the height above the surface is exaggerated so the changes can be seen. Each action is drawn on its own tilted path so the three can be told apart. The red ring is the re-entry level. Drag the globe, or use the arrow keys, to turn it.</p>
+    </div>
     <div class="table-wrap">
       <table id="outcomes">
         <caption>Outcome of each action over the replay</caption>

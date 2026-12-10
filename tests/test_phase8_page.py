@@ -108,6 +108,11 @@ def parse(html: str) -> Node:
     return b.root
 
 
+def no_view_names(text: str) -> str:
+    """The only digits allowed outside the data are the view names '2D' and '3D'."""
+    return re.sub(r"\b[23]D\b", "", text)
+
+
 def visible_text(root: Node) -> str:
     """Text a reader sees: no script, style, or title; the <pre> briefing counts."""
     skip = {"script", "style", "title", "head"}
@@ -129,7 +134,7 @@ def visible_text(root: Node) -> str:
 
 
 # --- static checks (no browser needed) -------------------------------------------------------------------------------------
-PAGE_FILES = ["index.html", "assets/style.css", "assets/app.js"]
+PAGE_FILES = ["index.html", "assets/style.css", "assets/app.js", "assets/globe.js"]
 
 
 def _page_text(rel: str) -> str:
@@ -172,7 +177,7 @@ def test_third_party_lists_vendored_files():
 def test_static_html_has_no_hand_typed_numbers():
     """Every number on the page comes from the data files, so the static HTML itself has no digits in visible text."""
     root = parse(_page_text("index.html"))
-    text = visible_text(root)
+    text = no_view_names(visible_text(root))
     assert not re.search(r"\d", text), re.findall(r".{0,20}\d.{0,20}", text)[:5]
 
 
@@ -275,7 +280,7 @@ def test_no_number_on_the_page_that_is_not_from_the_data(browser_run):
             n.text_parts = [p for p in n.text_parts if not isinstance(p, str)]
             n.children = []
             n.text_parts = []
-    text = visible_text(root)
+    text = no_view_names(visible_text(root))
     assert not re.search(r"\d", text), re.findall(r".{0,25}\d.{0,25}", text)[:5]
 
 
