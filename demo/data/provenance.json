@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "purpose": "Where every number in demo/data/*.json comes from. Spacecraft values are illustrative; HelioGuard recommends, a person decides.",
+  "exporter": "scripts/phase8_export.py",
+  "git_commit": "52d0361a24fc4dab2ddc81f581110ff23dbf1642",
+  "commit_note": "the commit the exporter ran on (the commit that adds these files is its child)",
+  "atmosphere": "reference atmosphere with an illustrative storm multiplier",
+  "no_nrlmsis_derived_numbers": true,
+  "no_space_track_data": true,
+  "rounding": "floats are rounded to 6 decimals",
+  "files": {
+    "scenario.json": {
+      "sha256": "83ae9ed0ce2f50bd05975183d8a981750ef0aecbe7fc7326bb2b22e302b7b1aa"
+    },
+    "decay.json": {
+      "sha256": "a2a59ebacecf293a8abe7f5bf73c6a4360673cc24f97f823bad0363b675864c0"
+    },
+    "feasibility.json": {
+      "sha256": "fc03bb4f2a9de509f1bfdf3e932457f398ca77b580ab0ee59ba66e923f01c80f"
+    },
+    "decision.json": {
+      "sha256": "79b9e623392047867fd7d71c46d697c5799a0d7c7d11166b1e082998bce50eb4"
+    },
+    "kp_feb2022.json": {
+      "sha256": "35c427a58a1557ed9d9e129f27f39e9869bcd8e9b71f4047aa44a11e8ce5ab7d"
+    },
+    "briefing.json": {
+      "sha256": "0a171b68b0db55625f7d579cc5be0825badc2b837749fcfb229b705b14872eea"
+    },
+    "benchmarks.json": {
+      "sha256": "580d0d43d9fe3988eb8fae11e910708ea129105f24e27799d7d942fec09cdf80"
+    }
+  },
+  "sources": [
+    {
+      "file": "scenario.json",
+      "fields": "schema_version",
+      "kind": "scenario_constant",
+      "origin": "scripts/phase8_export.py",
+      "detail": "file format version"
+    },
+    {
+      "file": "scenario.json",
+      "fields": "satellite.*",
+      "kind": "scenario_constant",
+      "origin": "helioguard/scenarios.py:STARLINK_LIKE",
+      "detail": "illustrative satellite; thrust_mN = thrust_n x 1000"
+    },
+    {
+      "file": "scenario.json",
+      "fields": "storm.*",
+      "kind": "scenario_constant",
+      "origin": "helioguard/scenarios.py:FEB_2022",
+      "detail": "illustrative density multiplier, altitude, Kp class"
+    },
+    {
+      "file": "scenario.json",
+      "fields": "calm.*",
+      "kind": "scenario_constant",
+      "origin": "helioguard/scenarios.py:FEB_2022_QUIET",
+      "detail": "calm-air control"
+    },
+    {
+      "file": "scenario.json",
+      "fields": "reentry_altitude_km",
+      "kind": "scenario_constant",
+      "origin": "helioguard/physics.py:REENTRY_ALT_KM",
+      "detail": "re-entry altitude"
+    },
+    {
+      "file": "decay.json",
+      "fields": "horizon_h",
+      "kind": "scenario_constant",
+      "origin": "helioguard/scenarios.py:FEB_2022",
+      "detail": "replay length"
+    },
+    {
+      "file": "decay.json",
+      "fields": "sample_every_h",
+      "kind": "tool_output",
+      "origin": "helioguard/tools/physics_tools.py:SimulateDecay.run",
+      "detail": "hourly samples (sample_every_s=3600)"
+    },
+    {
+      "file": "decay.json",
+      "fields": "rounding_decimals",
+      "kind": "scenario_constant",
+      "origin": "scripts/phase8_export.py",
+      "detail": "floats rounded to 6 decimals"
+    },
+    {
+      "file": "decay.json",
+      "fields": "scenarios.*.density_multiplier",
+      "kind": "scenario_constant",
+      "origin": "helioguard/scenarios.py:FEB_2022",
+      "detail": "illustrative multiplier (1.0 in calm air)"
+    },
+    {
+      "file": "decay.json",
+      "fields": "scenarios.*.actions.*",
+      "kind": "tool_output",
+      "origin": "helioguard/tools/physics_tools.py:SimulateDecay.run",
+      "detail": "times, altitudes, re-entry hour and final altitude per action"
+    },
+    {
+      "file": "feasibility.json",
+      "fields": "scenarios.*.actions.*",
+      "kind": "tool_output",
+      "origin": "helioguard/tools/physics_tools.py:CheckFeasibility.run",
+      "detail": "drag and thrust in mN per action"
+    },
+    {
+      "file": "feasibility.json",
+      "fields": "min_safe_altitude_km.#.*",
+      "kind": "tool_output",
+      "origin": "helioguard/tools/physics_tools.py:MinSafeAltitude.run",
+      "detail": "lowest altitude at which raising works, per multiplier"
+    },
+    {
+      "file": "decision.json",
+      "fields": "ranking.#.*",
+      "kind": "verifier",
+      "origin": "helioguard/verifier.py:best_action",
+      "detail": "outcome of each action over the replay and its rank"
+    },
+    {
+      "file": "decision.json",
+      "fields": "ranking.#.outcome.*",
+      "kind": "verifier",
+      "origin": "helioguard/verifier.py:_outcome",
+      "detail": "survival, re-entry hour, final altitude"
+    },
+    {
+      "file": "decision.json",
+      "fields": "decision_that_mattered.*",
+      "kind": "tool_output",
+      "origin": "helioguard/tools/physics_tools.py:MinSafeAltitude.run",
+      "detail": "start altitude against the minimum safe altitude at the stress multiplier"
+    },
+    {
+      "file": "decision.json",
+      "fields": "verifier_examples.traces.#.process_reward",
+      "kind": "verifier",
+      "origin": "helioguard/verifier.py:verify_trace",
+      "detail": "sum of step rewards"
+    },
+    {
+      "file": "decision.json",
+      "fields": "verifier_examples.traces.#.steps.#.reward",
+      "kind": "verifier",
+      "origin": "helioguard/verifier.py:verify_trace",
+      "detail": "1 if the step agrees with the physics, else 0"
+    },
+    {
+      "file": "decision.json",
+      "fields": "verifier_examples.traces.#.steps.#.step.*",
+      "kind": "scenario_constant",
+      "origin": "demo.py",
+      "detail": "numbers typed by hand inside the example traces"
+    },
+    {
+      "file": "decision.json",
+      "fields": "verifier_examples.group_centred_rewards.#",
+      "kind": "verifier",
+      "origin": "helioguard/verifier.py:group_centered",
+      "detail": "reward minus the group mean"
+    },
+    {
+      "file": "kp_feb2022.json",
+      "fields": "slot_hours",
+      "kind": "fixture_file",
+      "origin": "helioguard/data/noaa.py",
+      "detail": "Kp is 3-hourly"
+    },
+    {
+      "file": "kp_feb2022.json",
+      "fields": "days.#.kp_3h.#",
+      "kind": "fixture_file",
+      "origin": "tests/fixtures/sw_feb2022.csv",
+      "detail": "read with helioguard/data/noaa.py:load_space_weather"
+    },
+    {
+      "file": "kp_feb2022.json",
+      "fields": "kp_max",
+      "kind": "fixture_file",
+      "origin": "tests/fixtures/sw_feb2022.csv",
+      "detail": "helioguard/data/noaa.py:storm_summary"
+    },
+    {
+      "file": "briefing.json",
+      "fields": "facts.*.value",
+      "kind": "tool_output",
+      "origin": "scripts/phase8_export.py",
+      "detail": "each fact is a value read from the data files named in its source field"
+    },
+    {
+      "file": "benchmarks.json",
+      "fields": "qaoa.*",
+      "kind": "results_file",
+      "origin": "results/phase7/summary.json",
+      "detail": "cells engine|B|n|p2, g3 engine|B|p2, g0"
+    },
+    {
+      "file": "benchmarks.json",
+      "fields": "qnn.*",
+      "kind": "results_file",
+      "origin": "reports/qnn_density_report.json",
+      "detail": "gates and parameter counts"
+    },
+    {
+      "file": "benchmarks.json",
+      "fields": "scripted_baselines.#.*",
+      "kind": "results_file",
+      "origin": "tasks/baselines.json",
+      "detail": "eval split, mean final reward"
+    },
+    {
+      "file": "benchmarks.json",
+      "fields": "language_model.sft.*",
+      "kind": "results_file",
+      "origin": "results/phase6/sft_1p5b_eval_summary.json",
+      "detail": "greedy evaluation on the 50 held-out tasks"
+    },
+    {
+      "file": "benchmarks.json",
+      "fields": "language_model.gvpo_arm_a.*",
+      "kind": "results_file",
+      "origin": "results/phase6/gvpo/outcome_analysis.json",
+      "detail": "gates G1 to G5, arm A, 3 seeds"
+    }
+  ],
+  "text_numbers": [
+    {
+      "file": "briefing.json",
+      "text": "about 1.13 times at its peak, orbit-averaged",
+      "source": "README.md, real-indices replay results (storm-time, orbit-averaged peak, x1.13)",
+      "note": "Words only. The figure comes from a run through NRLMSIS; no NRLMSIS output is exported as data."
+    },
+    {
+      "file": "benchmarks.json",
+      "text": "about 1.13 times at its peak, orbit-averaged",
+      "source": "README.md, real-indices replay results (storm-time, orbit-averaged peak, x1.13)",
+      "note": "Words only. The figure comes from a run through NRLMSIS; no NRLMSIS output is exported as data."
+    },
+    {
+      "file": "briefing.json",
+      "text": "numbers in the briefing text",
+      "source": "briefing.json:facts",
+      "note": "every other number in the briefing is a fact with a source field; the template contains no hand-typed number except the year 2022"
+    }
+  ]
+}

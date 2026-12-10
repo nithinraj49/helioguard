@@ -1,0 +1,49 @@
+{
+  "source": "GFZ Potsdam Kp index via the CelesTrak SW-All file (a small excerpt kept in tests/fixtures/sw_feb2022.csv)",
+  "credit": "Geomagnetic Kp index: GFZ Potsdam (Matzka et al. 2021, doi:10.1029/2020SW002641), via CelesTrak.",
+  "slot_hours": 3,
+  "note": "Eight 3-hourly Kp values per day, starting at 00:00 UTC. Real data; only the air-density multiplier used in the replay is illustrative.",
+  "days": [
+    {
+      "date": "2022-02-03",
+      "kp_3h": [
+        2.0,
+        4.3,
+        5.0,
+        5.3,
+        4.0,
+        3.0,
+        3.0,
+        2.7
+      ]
+    },
+    {
+      "date": "2022-02-04",
+      "kp_3h": [
+        4.0,
+        4.0,
+        3.7,
+        3.7,
+        4.0,
+        5.3,
+        5.0,
+        4.0
+      ]
+    },
+    {
+      "date": "2022-02-05",
+      "kp_3h": [
+        2.7,
+        3.0,
+        2.0,
+        2.3,
+        3.0,
+        2.7,
+        2.7,
+        1.7
+      ]
+    }
+  ],
+  "kp_max": 5.3,
+  "g_scale": "G1"
+}

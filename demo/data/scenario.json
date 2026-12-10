@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "title": "February 2022 storm replay",
+  "subtitle": "Illustrative stress case: illustrative multiplier, not the measured storm",
+  "labels": {
+    "illustrative": true,
+    "stress_case": true,
+    "stress_case_label": "Stress case: illustrative multiplier, not the measured storm",
+    "recommendation_only": "recommendation only; a person decides",
+    "illustrative_note": "The satellite, its altitude, its thrust and the density multiplier are illustrative, not operator data."
+  },
+  "satellite": {
+    "name": "Starlink-like (illustrative)",
+    "mass_kg": 260.0,
+    "drag_coefficient": 2.2,
+    "area_m2": {
+      "raise": 4.0,
+      "edge_on": 1.5
+    },
+    "thrust_mN": 70.0,
+    "illustrative": true
+  },
+  "storm": {
+    "id": "starlink_feb_2022",
+    "start_altitude_km": 210.0,
+    "density_multiplier": 1.5,
+    "horizon_h": 48,
+    "kp": 5,
+    "g_scale": "G1",
+    "atmosphere": "reference atmosphere with an illustrative storm multiplier"
+  },
+  "calm": {
+    "id": "same_orbit_no_storm",
+    "start_altitude_km": 210.0,
+    "density_multiplier": 1.0,
+    "horizon_h": 48,
+    "kp": 2,
+    "atmosphere": "reference atmosphere with an illustrative storm multiplier"
+  },
+  "actions": [
+    {
+      "id": "raise_orbit",
+      "label": "Raise orbit",
+      "attitude": "raise",
+      "thrusting": true
+    },
+    {
+      "id": "safe_mode_edge_on",
+      "label": "Edge-on safe mode",
+      "attitude": "edge_on",
+      "thrusting": false
+    },
+    {
+      "id": "hold",
+      "label": "Hold (do nothing)",
+      "attitude": "raise",
+      "thrusting": false
+    }
+  ],
+  "reentry_altitude_km": 150.0,
+  "notices": {
+    "nrlmsis": "Parts of HelioGuard use the NRLMSIS 2.0 atmosphere model (through pymsis), which the U.S. Naval Research Laboratory licenses for academic, non-commercial use only; commercial use needs NRL's permission. The numbers on this page do not use it.",
+    "space_track": "No Space-Track data is shown or redistributed on this page. Space-Track's terms restrict redistributing raw orbital data, and no raw data is included.",
+    "kp_credit": "Geomagnetic Kp index: GFZ Potsdam (Matzka et al. 2021, doi:10.1029/2020SW002641), via CelesTrak.",
+    "licence": "Code: Apache License 2.0; third-party terms are listed in THIRD_PARTY.md. Spacecraft values are illustrative, not operator data."
+  }
+}

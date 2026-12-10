@@ -1,0 +1,75 @@
+{
+  "note": "Raising the orbit needs thrust greater than drag. Illustrative satellite; reference atmosphere with an illustrative multiplier.",
+  "scenarios": {
+    "calm": {
+      "actions": {
+        "raise_orbit": {
+          "feasible": true,
+          "attitude": "raise",
+          "drag_mN": 56.706339,
+          "thrust_mN": 70.0
+        },
+        "safe_mode_edge_on": {
+          "feasible": true,
+          "attitude": "edge_on",
+          "drag_mN": 21.264877,
+          "thrust_mN": 70.0
+        },
+        "hold": {
+          "feasible": true,
+          "attitude": "raise",
+          "drag_mN": 56.706339,
+          "thrust_mN": 70.0
+        }
+      }
+    },
+    "storm": {
+      "actions": {
+        "raise_orbit": {
+          "feasible": false,
+          "attitude": "raise",
+          "drag_mN": 85.059509,
+          "thrust_mN": 70.0
+        },
+        "safe_mode_edge_on": {
+          "feasible": true,
+          "attitude": "edge_on",
+          "drag_mN": 31.897316,
+          "thrust_mN": 70.0
+        },
+        "hold": {
+          "feasible": true,
+          "attitude": "raise",
+          "drag_mN": 85.059509,
+          "thrust_mN": 70.0
+        }
+      }
+    }
+  },
+  "min_safe_altitude_km": [
+    {
+      "density_multiplier": 1.0,
+      "min_alt_km": 202.229136,
+      "start_altitude_km": 210.0,
+      "start_altitude_feasible": true
+    },
+    {
+      "density_multiplier": 1.5,
+      "min_alt_km": 217.189656,
+      "start_altitude_km": 210.0,
+      "start_altitude_feasible": false
+    },
+    {
+      "density_multiplier": 2.0,
+      "min_alt_km": 227.80443,
+      "start_altitude_km": 210.0,
+      "start_altitude_feasible": false
+    },
+    {
+      "density_multiplier": 3.0,
+      "min_alt_km": 242.765274,
+      "start_altitude_km": 210.0,
+      "start_altitude_feasible": false
+    }
+  ]
+}

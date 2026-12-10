@@ -1,0 +1,139 @@
+{
+  "recommended_action": "safe_mode_edge_on",
+  "recommended_label": "Edge-on safe mode",
+  "basis": "Among the actions that are physically possible, the one that survives, or if all are lost the one that lasts longest before re-entry.",
+  "ranking": [
+    {
+      "action": "safe_mode_edge_on",
+      "label": "Edge-on safe mode",
+      "feasible": true,
+      "outcome": {
+        "reentered": true,
+        "reentry_hour": 35.3,
+        "final_alt_km": 149.932418
+      },
+      "rank": 1
+    },
+    {
+      "action": "hold",
+      "label": "Hold (do nothing)",
+      "feasible": true,
+      "outcome": {
+        "reentered": true,
+        "reentry_hour": 13.25,
+        "final_alt_km": 149.919065
+      },
+      "rank": 2
+    },
+    {
+      "action": "raise_orbit",
+      "label": "Raise orbit",
+      "feasible": false,
+      "outcome": {
+        "reentered": true,
+        "reentry_hour": 31.783333,
+        "final_alt_km": 149.892054
+      },
+      "rank": 3
+    }
+  ],
+  "recommended_outcome_reentered": true,
+  "decision_that_mattered": {
+    "start_altitude_km": 210.0,
+    "min_safe_altitude_km_at_stress_multiplier": 217.189656,
+    "shortfall_km": 7.189656,
+    "scope": "This is a statement about this model and scenario, not about any real satellite or event."
+  },
+  "verifier_examples": {
+    "note": "Two example decision traces written by hand (they are in demo.py) to show how the verifier checks each step; they were not produced by an AI.",
+    "traces": [
+      {
+        "name": "naive trace (hand-written example)",
+        "process_reward": 0.0,
+        "steps": [
+          {
+            "step": {
+              "type": "classify_storm",
+              "g_scale": "G3"
+            },
+            "reward": 0,
+            "reason": "storm level G3 vs truth G1"
+          },
+          {
+            "step": {
+              "type": "predict_decay",
+              "attitude": "raise",
+              "hours": 24,
+              "altitude_loss_km": 10
+            },
+            "reward": 0,
+            "reason": "predicted loss 10.0 km vs physics 60.1 km"
+          },
+          {
+            "step": {
+              "type": "check_feasibility",
+              "action": "raise_orbit",
+              "feasible": true
+            },
+            "reward": 0,
+            "reason": "'raise_orbit' feasible=True vs physics False"
+          },
+          {
+            "step": {
+              "type": "choose_action",
+              "action": "raise_orbit"
+            },
+            "reward": 0,
+            "reason": "'raise_orbit' is physically infeasible under this storm"
+          }
+        ]
+      },
+      {
+        "name": "physics-aware trace (hand-written example)",
+        "process_reward": 1.0,
+        "steps": [
+          {
+            "step": {
+              "type": "classify_storm",
+              "g_scale": "G1"
+            },
+            "reward": 1,
+            "reason": "storm level G1 vs truth G1"
+          },
+          {
+            "step": {
+              "type": "predict_decay",
+              "attitude": "raise",
+              "hours": 12,
+              "altitude_loss_km": 40
+            },
+            "reward": 1,
+            "reason": "predicted loss 40.0 km vs physics 43.7 km"
+          },
+          {
+            "step": {
+              "type": "check_feasibility",
+              "action": "raise_orbit",
+              "feasible": false
+            },
+            "reward": 1,
+            "reason": "'raise_orbit' feasible=False vs physics False"
+          },
+          {
+            "step": {
+              "type": "choose_action",
+              "action": "safe_mode_edge_on"
+            },
+            "reward": 1,
+            "reason": "chose 'safe_mode_edge_on', physics-optimal is 'safe_mode_edge_on'"
+          }
+        ]
+      }
+    ],
+    "group_centred_rewards": [
+      -0.5,
+      0.5
+    ]
+  },
+  "recommendation_only": "recommendation only; a person decides"
+}
