@@ -67,6 +67,38 @@ def test_readme_has_the_hugging_face_front_matter():
     assert (SPACE / fm["app_file"]).is_file()
 
 
+def _front_matter() -> dict[str, str]:
+    t = (SPACE / "README.md").read_text(encoding="utf-8")
+    m = re.match(r"---\n(.*?)\n---\n", t, re.S)
+    assert m, "front matter missing"
+    return dict(line.split(": ", 1) for line in m.group(1).splitlines())
+
+
+def test_front_matter_short_description_is_at_most_sixty_characters():
+    """Hugging Face rejects a longer one: 'short_description length must be less than or equal to 60 characters long'."""
+    fm = _front_matter()
+    assert fm["short_description"] == "Illustrative storm replay of orbit decay and the physics"
+    assert 0 < len(fm["short_description"]) <= 60, len(fm["short_description"])
+    assert 0 < len(bs.SHORT_DESCRIPTION) <= 60
+
+
+def test_front_matter_fields_fit_hugging_face_limits():
+    """Limits as far as I know them (checked against the Spaces configuration reference when this was written, not by an upload)."""
+    fm = _front_matter()
+    assert set(fm) <= {"title", "emoji", "colorFrom", "colorTo", "sdk", "app_file", "license", "pinned", "short_description"}, set(fm)
+    assert {"title", "sdk", "app_file", "license"} <= set(fm)
+    assert 0 < len(fm["title"]) <= 48, "keep the title short (the Hub shows it as a heading)"
+    assert fm["sdk"] in {"gradio", "streamlit", "docker", "static"} and fm["sdk"] == "static"
+    assert fm["license"] in {"apache-2.0", "mit", "cc-by-4.0", "cc-by-nc-4.0", "openrail", "other"} and fm["license"] == "apache-2.0"
+    assert fm["app_file"] == "index.html" and (SPACE / fm["app_file"]).is_file()
+    allowed_colours = {"red", "yellow", "green", "blue", "indigo", "purple", "pink", "gray"}
+    assert fm["colorFrom"] in allowed_colours and fm["colorTo"] in allowed_colours
+    assert fm["pinned"] in {"true", "false"}
+    assert len(fm["emoji"]) <= 2 and not fm["emoji"].isascii()            # one emoji (two code units at most)
+    for v in fm.values():
+        assert "\n" not in v and v == v.strip() and ": " not in v.replace("title: ", ""), v      # plain one-line scalars, no YAML surprises
+
+
 def test_readme_carries_the_required_notices_and_wording():
     t = " ".join((SPACE / "README.md").read_text(encoding="utf-8").split())
     sc = json.loads((SPACE / "data" / "scenario.json").read_text(encoding="utf-8"))

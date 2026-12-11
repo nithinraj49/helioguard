@@ -7,7 +7,7 @@ sdk: static
 app_file: index.html
 license: apache-2.0
 pinned: false
-short_description: An illustrative replay of a geomagnetic storm for a satellite, with a physics-checked recommendation.
+short_description: Illustrative storm replay of orbit decay and the physics
 ---
 # HelioGuard storm replay
 

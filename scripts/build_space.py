@@ -24,6 +24,8 @@ import phase8_export as ex  # noqa: E402  (the claims lint and the notice texts 
 
 COPY = ("index.html", "assets", "data", "vendor")
 TITLE = "HelioGuard storm replay"
+SHORT_DESCRIPTION = "Illustrative storm replay of orbit decay and the physics"   # Hugging Face allows at most 60 characters
+assert len(SHORT_DESCRIPTION) <= 60
 
 
 def _scenario(root: Path) -> dict:
@@ -43,7 +45,7 @@ def readme_text(root: Path = ROOT) -> str:
         "app_file: index.html",
         "license: apache-2.0",
         "pinned: false",
-        "short_description: An illustrative replay of a geomagnetic storm for a satellite, with a physics-checked recommendation.",
+        f"short_description: {SHORT_DESCRIPTION}",
         "---",
     ])
     body = f"""
