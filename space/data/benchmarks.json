@@ -1,0 +1,196 @@
+{
+  "how_numbers_are_made": "The numbers on this page come from an orbit-decay model with a reference atmosphere, from tools that report altitude, drag and thrust, and from a verifier that ranks actions and checks each step of a decision trace. They were computed once from the repository's code and saved as files. Nothing is calculated live, and visitors cannot change any number. Everything is illustrative, and every recommendation is a recommendation only; a person decides.",
+  "tools": [
+    {
+      "name": "simulate_decay",
+      "description": "Altitude over time for the scenario's satellite under one action (raise_orbit, safe_mode_edge_on or hold), with the storm in the scenario."
+    },
+    {
+      "name": "check_feasibility",
+      "description": "Whether an action is physically possible now. For raise_orbit it returns drag and thrust in mN: raising needs thrust greater than drag."
+    },
+    {
+      "name": "min_safe_altitude",
+      "description": "Lowest altitude (km) at which raising the orbit works, i.e. thrust exceeds drag. Optional storm_multiplier asks a what-if with the reference atmosphere scaled by that factor; without it the scenario's own atmosphere is used."
+    }
+  ],
+  "verifier": "The verifier checks each step of a decision trace against the physics: a claim about decay, about whether raising is possible, or about the chosen action earns a point only if it agrees with the simulation. Two hand-written example traces are shown in the decision section.",
+  "real_index_finding": {
+    "text": "A separate run with real space-weather indices through an atmosphere model (storm-time mode, the storm days at 210 km against the quiet day before) gave a density rise of about 1.34 times at the peak at one grid point and about 1.13 times at the peak averaged around the orbit, and the illustrative satellite survived when raising its orbit. This is why the 1.5 multiplier on this page is a stress case, not the measured storm. That model's output is not used or shown on this page.",
+    "source": "README.md, the real-indices replay results"
+  },
+  "qaoa": {
+    "summary": "QAOA, a method that can run on quantum computers, was benchmarked here on classical simulators for scheduling problems of growing size, always next to exact methods and OR-Tools. It found the best schedule far more often than uniform random sampling, but the chance of finding it in a single run fell as problems grew, and exact enumeration and OR-Tools solved every test instance in milliseconds. No quantum advantage is claimed or seen.",
+    "source": "results/phase7/summary.json",
+    "family_b_engine_p2": [
+      {
+        "qubits": 6,
+        "p_opt": {
+          "mean": 0.1139938830359852,
+          "ci_low": 0.09217982432962607,
+          "ci_high": 0.1328872347624552
+        },
+        "p_uniform": 0.015625,
+        "top64_hit_mean": 1.0,
+        "shots64_hit_mean": 0.9302264025487682,
+        "ortools_optimal_rate": 1.0
+      },
+      {
+        "qubits": 8,
+        "p_opt": {
+          "mean": 0.04899667456935229,
+          "ci_low": 0.04227109078647109,
+          "ci_high": 0.056002860789831056
+        },
+        "p_uniform": 0.00390625,
+        "top64_hit_mean": 1.0,
+        "shots64_hit_mean": 0.8916444824226935,
+        "ortools_optimal_rate": 1.0
+      },
+      {
+        "qubits": 10,
+        "p_opt": {
+          "mean": 0.02386339641759983,
+          "ci_low": 0.016874687539736723,
+          "ci_high": 0.0308207806802865
+        },
+        "p_uniform": 0.0009765625,
+        "top64_hit_mean": 0.8666666666666666,
+        "shots64_hit_mean": 0.6954498588008964,
+        "ortools_optimal_rate": 1.0
+      },
+      {
+        "qubits": 12,
+        "p_opt": {
+          "mean": 0.009723313495104097,
+          "ci_low": 0.007610385497681558,
+          "ci_high": 0.011936496450726218
+        },
+        "p_uniform": 0.000244140625,
+        "top64_hit_mean": 0.8,
+        "shots64_hit_mean": 0.42515497350957265,
+        "ortools_optimal_rate": 1.0
+      },
+      {
+        "qubits": 14,
+        "p_opt": {
+          "mean": 0.005380145373252405,
+          "ci_low": 0.004385463865548255,
+          "ci_high": 0.0063955900476818876
+        },
+        "p_uniform": 6.103515625e-05,
+        "top64_hit_mean": 0.6333333333333333,
+        "shots64_hit_mean": 0.2820930467482909,
+        "ortools_optimal_rate": 1.0
+      },
+      {
+        "qubits": 16,
+        "p_opt": {
+          "mean": 0.0024742334863117827,
+          "ci_low": 0.0018960443942984484,
+          "ci_high": 0.0031242462167654834
+        },
+        "p_uniform": 1.52587890625e-05,
+        "top64_hit_mean": 0.6,
+        "shots64_hit_mean": 0.14123719741956103,
+        "ortools_optimal_rate": 1.0
+      }
+    ],
+    "slope_log10_per_qubit": {
+      "slope": -0.16550342981704705,
+      "ci_low": -0.17634451652606953,
+      "ci_high": -0.1550311346534178,
+      "verdict": "decays with size"
+    },
+    "instances": 110,
+    "exact_feasible_all": true,
+    "ortools_within_rounding_all": true
+  },
+  "qnn": {
+    "summary": "A small hybrid quantum neural network for correcting atmospheric density was tested on real satellite decay data against a classical network of similar size. It failed its gates and is disabled.",
+    "source": "reports/qnn_density_report.json",
+    "may_2024_improvement": -0.02342935584576948,
+    "leave_one_storm_out_mean_improvement": -0.08525179657945213,
+    "min_improvement_needed": 0.05,
+    "all_gates_passed": false,
+    "tool_enabled": false,
+    "qnn_parameters": 61,
+    "mlp_parameters": 57
+  },
+  "scripted_baselines": [
+    {
+      "name": "oracle (reads the stored optimum)",
+      "mean_final_reward": 1.0
+    },
+    {
+      "name": "rule-based",
+      "mean_final_reward": 0.727
+    },
+    {
+      "name": "random",
+      "mean_final_reward": -0.17
+    },
+    {
+      "name": "no tools (rule-based plan)",
+      "mean_final_reward": 0.743
+    },
+    {
+      "name": "tool-informed (simulate each action)",
+      "mean_final_reward": 0.948
+    },
+    {
+      "name": "always raise",
+      "mean_final_reward": -1.353
+    }
+  ],
+  "language_model": {
+    "summary": "A small language model (Qwen2.5-1.5B with a LoRA adapter) was fine-tuned on traces from a scripted expert (SFT). It learned the output format, but its mean reward failed the value gate and only matches the rule-based plan. A reinforcement-learning follow-up (GVPO) from that model showed no demonstrated improvement over it. These experiments are not the source of any recommendation on this page.",
+    "sft": {
+      "source": "results/phase6/sft_1p5b_eval_summary.json",
+      "greedy_mean_final_reward": {
+        "mean": 0.8246,
+        "ci_low": 0.717,
+        "ci_high": 0.9083
+      },
+      "percent_optimal": 0.24,
+      "valid_submission_rate": 1.0,
+      "gate_a_passed": true,
+      "gate_b_passed": false,
+      "gate_b_ci_low": 0.717,
+      "gate_b_needed_above": 0.743,
+      "gate_c_statement": "Gate C: mean final reward +0.825 (95% CI +0.717 to +0.908) is not distinguishable from the rule-based plan (+0.727): the SFT model only matches the rule-based plan.",
+      "tool_calls_statement": "Its tool calls were copied from the scripted expert: in all 50 held-out tasks it made exactly the expert's calls in the same order. The model imitated the expert's calls; it did not find a better plan.",
+      "tool_calls_source": "README.md, SFT outcome"
+    },
+    "gvpo_arm_a": {
+      "source": "results/phase6/gvpo/outcome_analysis.json",
+      "verdict": "no demonstrated improvement",
+      "gates_passed": {
+        "G1": true,
+        "G2": false,
+        "G3": true,
+        "G4": false,
+        "G5": false
+      },
+      "mean_final_reward": 0.8651,
+      "paired_difference_vs_sft": 0.0405,
+      "paired_ci_low": -0.0177,
+      "paired_ci_high": 0.1282,
+      "seed_count": 3,
+      "steps_per_run": 30,
+      "per_seed_paired_difference": [
+        0.0643,
+        0.068,
+        -0.0109
+      ],
+      "percent_optimal": 0.24,
+      "arms_not_run": "Arms B and C were not run: arm A showed no demonstrated improvement; arms B and C were not run at the time of writing, for time and compute reasons (docs/phase6_gvpo_gates.md, section 9)."
+    }
+  },
+  "data_and_licences": {
+    "kp_credit": "Geomagnetic Kp index: GFZ Potsdam (Matzka et al. 2021, doi:10.1029/2020SW002641), via CelesTrak.",
+    "nrlmsis": "Other parts of HelioGuard use the NRLMSIS 2.0 atmosphere model (through pymsis), which the U.S. Naval Research Laboratory licenses for academic, non-commercial use only; commercial use needs NRL's permission. This page's numbers come from the reference atmosphere, not from NRLMSIS.",
+    "space_track": "No Space-Track data is shown or redistributed on this page. Space-Track's terms restrict redistributing raw orbital data, and no raw data is included.",
+    "licence": "Code: Apache License 2.0; third-party terms are listed in THIRD_PARTY.md. Spacecraft values are illustrative, not operator data."
+  }
+}

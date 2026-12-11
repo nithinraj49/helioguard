@@ -1,0 +1,109 @@
+{
+  "title": "HelioGuard briefing: February 2022 storm replay (illustrative stress case)",
+  "paragraphs": [
+    {
+      "heading": "Situation",
+      "text": "This replay follows the February 2022 geomagnetic storm (up to Kp 5.3, class G1) for an illustrative satellite at 210 km over 48 hours. The satellite and its thrust are illustrative, not operator data."
+    },
+    {
+      "heading": "Stress case",
+      "text": "The extra air drag here comes from a density multiplier of 1.5: an illustrative multiplier, not the measured storm. It stands in for an extreme case and is not what the real storm produced in the physics model."
+    },
+    {
+      "heading": "What the physics says",
+      "text": "Raising the orbit needs thrust greater than drag. In the stress case drag is 85.1 mN and thrust is 70 mN, so raising is not possible. Simulated over 48 hours, the orbit decays to re-entry under every action: raising (if it were possible) after 31.8 hours, edge-on safe mode after 35.3 hours, and holding after 13.2 hours. In calm air the same satellite survives: about 243 km if it raises, about 166 km in edge-on mode, while holding is lost after 19.9 hours."
+    },
+    {
+      "heading": "What the tools recommend",
+      "text": "Among the actions that are physically possible, edge-on safe mode lasts longest (35.3 hours) and is the recommended action. In this stress case it delays re-entry; it does not prevent it."
+    },
+    {
+      "heading": "The decision that mattered came earlier",
+      "text": "In the stress case thrust exceeds drag only at or above 217 km, and the replay starts at 210 km. That is a statement about this model and scenario, not about any real satellite or event."
+    },
+    {
+      "heading": "A check with real indices",
+      "text": "A separate repository run drove an atmosphere model with real space-weather indices for the storm days at 210 km, compared with the quiet day before. In its storm-time mode it found a density rise of about 1.34 times at the peak at one grid point and about 1.13 times at the peak averaged around the orbit, and raising the orbit worked. The details are in the repository: https://github.com/nithinraj49/helioguard. That model's output is not used or shown on this page."
+    },
+    {
+      "heading": "Status",
+      "text": "Recommendation only; a person decides."
+    }
+  ],
+  "facts": {
+    "start_altitude_km": {
+      "value": 210.0,
+      "text": "210",
+      "source": "scenario.json:storm.start_altitude_km"
+    },
+    "density_multiplier": {
+      "value": 1.5,
+      "text": "1.5",
+      "source": "scenario.json:storm.density_multiplier"
+    },
+    "kp_max": {
+      "value": 5.3,
+      "text": "5.3",
+      "source": "kp_feb2022.json:kp_max"
+    },
+    "horizon_h": {
+      "value": 48.0,
+      "text": "48",
+      "source": "scenario.json:storm.horizon_h"
+    },
+    "drag_mN_storm_raise": {
+      "value": 85.059509,
+      "text": "85.1",
+      "source": "feasibility.json:scenarios.storm.actions.raise_orbit.drag_mN"
+    },
+    "thrust_mN": {
+      "value": 70.0,
+      "text": "70",
+      "source": "feasibility.json:scenarios.storm.actions.raise_orbit.thrust_mN"
+    },
+    "reentry_h_storm_raise": {
+      "value": 31.783333,
+      "text": "31.8",
+      "source": "decay.json:scenarios.storm.actions.raise_orbit.reentry_hour"
+    },
+    "reentry_h_storm_edge_on": {
+      "value": 35.3,
+      "text": "35.3",
+      "source": "decay.json:scenarios.storm.actions.safe_mode_edge_on.reentry_hour"
+    },
+    "reentry_h_storm_hold": {
+      "value": 13.25,
+      "text": "13.2",
+      "source": "decay.json:scenarios.storm.actions.hold.reentry_hour"
+    },
+    "final_km_calm_raise": {
+      "value": 242.716881,
+      "text": "243",
+      "source": "decay.json:scenarios.calm.actions.raise_orbit.final_alt_km"
+    },
+    "final_km_calm_edge_on": {
+      "value": 166.220461,
+      "text": "166",
+      "source": "decay.json:scenarios.calm.actions.safe_mode_edge_on.final_alt_km"
+    },
+    "reentry_h_calm_hold": {
+      "value": 19.866667,
+      "text": "19.9",
+      "source": "decay.json:scenarios.calm.actions.hold.reentry_hour"
+    },
+    "min_safe_altitude_km_stress": {
+      "value": 217.189656,
+      "text": "217",
+      "source": "feasibility.json:min_safe_altitude_km[density_multiplier=1.5].min_alt_km"
+    },
+    "real_index_peak_point_ratio": {
+      "text": "1.34",
+      "source": "README.md, real-indices replay results table, storm-time (3-hourly ap) row, 3 to 5 Feb 2022 at 210 km against 2 Feb 2022; text only, the model's output is not exported (peak at one grid point, x1.34)"
+    },
+    "real_index_peak_density_ratio": {
+      "text": "1.13",
+      "source": "README.md, real-indices replay results table, storm-time (3-hourly ap) row, 3 to 5 Feb 2022 at 210 km against 2 Feb 2022; text only, the model's output is not exported (peak, orbit-averaged, x1.13)"
+    }
+  },
+  "copy_text": "HelioGuard briefing: February 2022 storm replay (illustrative stress case)\n\nSituation\nThis replay follows the February 2022 geomagnetic storm (up to Kp 5.3, class G1) for an illustrative satellite at 210 km over 48 hours. The satellite and its thrust are illustrative, not operator data.\n\nStress case\nThe extra air drag here comes from a density multiplier of 1.5: an illustrative multiplier, not the measured storm. It stands in for an extreme case and is not what the real storm produced in the physics model.\n\nWhat the physics says\nRaising the orbit needs thrust greater than drag. In the stress case drag is 85.1 mN and thrust is 70 mN, so raising is not possible. Simulated over 48 hours, the orbit decays to re-entry under every action: raising (if it were possible) after 31.8 hours, edge-on safe mode after 35.3 hours, and holding after 13.2 hours. In calm air the same satellite survives: about 243 km if it raises, about 166 km in edge-on mode, while holding is lost after 19.9 hours.\n\nWhat the tools recommend\nAmong the actions that are physically possible, edge-on safe mode lasts longest (35.3 hours) and is the recommended action. In this stress case it delays re-entry; it does not prevent it.\n\nThe decision that mattered came earlier\nIn the stress case thrust exceeds drag only at or above 217 km, and the replay starts at 210 km. That is a statement about this model and scenario, not about any real satellite or event.\n\nA check with real indices\nA separate repository run drove an atmosphere model with real space-weather indices for the storm days at 210 km, compared with the quiet day before. In its storm-time mode it found a density rise of about 1.34 times at the peak at one grid point and about 1.13 times at the peak averaged around the orbit, and raising the orbit worked. The details are in the repository: https://github.com/nithinraj49/helioguard. That model's output is not used or shown on this page.\n\nStatus\nRecommendation only; a person decides.\n"
+}
