@@ -131,3 +131,17 @@ button:hover { filter: brightness(1.1); }
 .globe-readouts { list-style: none; padding: 0; margin: .8rem 0; display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; }
 .globe-readouts li { display: flex; align-items: center; gap: .4rem; }
 .globe-readouts .sw { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; }
+
+/* first-screen statement, footer links, Under the hood */
+.replay-statement { margin: .5rem 0 0; max-width: 80ch; font-size: 1.05rem; color: var(--text); border-left: 3px solid var(--accent); padding-left: .7rem; }
+.footer-links a { color: var(--accent); }
+.footer-links a:hover { text-decoration: underline; }
+details#hood { border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+details#hood > summary { cursor: pointer; padding: .8rem 1rem; font-family: var(--head); font-weight: 600; font-size: 1.4rem; text-transform: uppercase; letter-spacing: .06em; }
+details#hood[open] > summary { border-bottom: 1px solid var(--line); }
+.hood-body { padding: .2rem 1.2rem 1.2rem; }
+.hood-body h3 { margin-top: 1.4rem; }
+.hood-body h4 { font-family: var(--head); font-weight: 600; letter-spacing: .04em; margin: 1.1rem 0 .3rem; font-size: 1.1rem; color: var(--muted); text-transform: uppercase; }
+.hood-body code { font-family: ui-monospace, Consolas, monospace; font-size: .88em; color: var(--accent); }
+.hood-body ul { padding-left: 1.2rem; max-width: 80ch; }
+.hood-body table td, .hood-body table th { font-variant-numeric: tabular-nums; }

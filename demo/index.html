@@ -20,6 +20,7 @@
     <span class="badge">ILLUSTRATIVE</span>
   </div>
   <p class="topbar-sub"><span data-text-key="scenario:subtitle"></span></p>
+  <p class="replay-statement"><span data-text-key="scenario:labels.replay_statement"></span></p>
   <p class="topbar-reco">Recommendation only; a person decides.</p>
 </header>
 
@@ -104,11 +105,19 @@
     <p><button type="button" id="copy-briefing">Copy briefing</button> <span id="copy-status" role="status"></span></p>
   </section>
 
+  <section id="hood-section" aria-label="Under the hood">
+    <details id="hood">
+      <summary>Under the hood</summary>
+      <div id="hood-body" class="hood-body"></div>
+    </details>
+  </section>
+
 </main>
 
 <footer class="footer">
   <p class="topbar-reco">Recommendation only; a person decides. HelioGuard does not command or control any spacecraft.</p>
   <div id="notices"></div>
+  <p id="footer-links" class="footer-links"></p>
 </footer>
 </body>
 </html>

@@ -280,7 +280,7 @@ def test_no_network_requests_and_no_console_errors_with_the_globe(webgl):
         assert code == 200 or path.startswith("/favicon"), (path, code)
     fetched = {p.split("?")[0] for p, _ in _Log.requests}
     assert "/vendor/three/three.min.js" in fetched and "/assets/globe.js" in fetched
-    assert not any(p.startswith("/data/") and p[6:-5] not in ("scenario", "decay", "feasibility", "decision", "kp_feb2022", "briefing") for p in fetched)
+    assert not any(p.startswith("/data/") and p[6:-5] not in ("scenario", "decay", "feasibility", "decision", "kp_feb2022", "briefing", "benchmarks") for p in fetched)
 
 
 # --- no WebGL: the page still works, with a one-line note ------------------------------------------------------------------
@@ -310,5 +310,5 @@ def test_without_webgl_numbers_and_text_still_equal_the_data(nowebgl):
     keyed = [n for n in dom.walk() if "data-key" in n.attrs and "data-decimals" in n.attrs]
     assert len(keyed) >= 60
     for n in keyed:
-        assert n.text().strip() == _fmt(_resolve(data, n.attrs["data-key"]), int(n.attrs["data-decimals"]))
+        assert n.text().strip() == _fmt(_resolve(data, n.attrs["data-key"]) * float(n.attrs.get("data-scale", "1")), int(n.attrs["data-decimals"]))
     assert ex.lint_text(visible_text(dom), main=True) == []

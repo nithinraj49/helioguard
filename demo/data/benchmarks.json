@@ -16,7 +16,7 @@
   ],
   "verifier": "The verifier checks each step of a decision trace against the physics: a claim about decay, about whether raising is possible, or about the chosen action earns a point only if it agrees with the simulation. Two hand-written example traces are shown in the decision section.",
   "real_index_finding": {
-    "text": "A separate run with real space-weather indices through an atmosphere model gave a much smaller density rise for this storm (about 1.13 times at its peak, orbit-averaged), and the illustrative satellite survived when raising its orbit. This is why the 1.5 multiplier on this page is a stress case, not the measured storm. That model's output is not used or shown on this page.",
+    "text": "A separate run with real space-weather indices through an atmosphere model (storm-time mode, the storm days at 210 km against the quiet day before) gave a density rise of about 1.34 times at the peak at one grid point and about 1.13 times at the peak averaged around the orbit, and the illustrative satellite survived when raising its orbit. This is why the 1.5 multiplier on this page is a stress case, not the measured storm. That model's output is not used or shown on this page.",
     "source": "README.md, the real-indices replay results"
   },
   "qaoa": {
@@ -158,7 +158,9 @@
       "gate_b_passed": false,
       "gate_b_ci_low": 0.717,
       "gate_b_needed_above": 0.743,
-      "gate_c_statement": "Gate C: mean final reward +0.825 (95% CI +0.717 to +0.908) is not distinguishable from the rule-based plan (+0.727): the SFT model only matches the rule-based plan."
+      "gate_c_statement": "Gate C: mean final reward +0.825 (95% CI +0.717 to +0.908) is not distinguishable from the rule-based plan (+0.727): the SFT model only matches the rule-based plan.",
+      "tool_calls_statement": "Its tool calls were copied from the scripted expert: in all 50 held-out tasks it made exactly the expert's calls in the same order. The model imitated the expert's calls; it did not find a better plan.",
+      "tool_calls_source": "README.md, SFT outcome"
     },
     "gvpo_arm_a": {
       "source": "results/phase6/gvpo/outcome_analysis.json",
@@ -174,6 +176,8 @@
       "paired_difference_vs_sft": 0.0405,
       "paired_ci_low": -0.0177,
       "paired_ci_high": 0.1282,
+      "seed_count": 3,
+      "steps_per_run": 30,
       "per_seed_paired_difference": [
         0.0643,
         0.068,
@@ -185,7 +189,7 @@
   },
   "data_and_licences": {
     "kp_credit": "Geomagnetic Kp index: GFZ Potsdam (Matzka et al. 2021, doi:10.1029/2020SW002641), via CelesTrak.",
-    "nrlmsis": "Parts of HelioGuard use the NRLMSIS 2.0 atmosphere model (through pymsis), which the U.S. Naval Research Laboratory licenses for academic, non-commercial use only; commercial use needs NRL's permission. The numbers on this page do not use it.",
+    "nrlmsis": "Other parts of HelioGuard use the NRLMSIS 2.0 atmosphere model (through pymsis), which the U.S. Naval Research Laboratory licenses for academic, non-commercial use only; commercial use needs NRL's permission. This page's numbers come from the reference atmosphere, not from NRLMSIS.",
     "space_track": "No Space-Track data is shown or redistributed on this page. Space-Track's terms restrict redistributing raw orbital data, and no raw data is included.",
     "licence": "Code: Apache License 2.0; third-party terms are listed in THIRD_PARTY.md. Spacecraft values are illustrative, not operator data."
   }

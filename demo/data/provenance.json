@@ -2,7 +2,7 @@
   "schema_version": 1,
   "purpose": "Where every number in demo/data/*.json comes from. Spacecraft values are illustrative; HelioGuard recommends, a person decides.",
   "exporter": "scripts/phase8_export.py",
-  "git_commit": "52d0361a24fc4dab2ddc81f581110ff23dbf1642",
+  "git_commit": "30cfdcfc86ff14cfb9868df2f6c387ea987d60fd",
   "commit_note": "the commit the exporter ran on (the commit that adds these files is its child)",
   "atmosphere": "reference atmosphere with an illustrative storm multiplier",
   "no_nrlmsis_derived_numbers": true,
@@ -10,7 +10,7 @@
   "rounding": "floats are rounded to 6 decimals",
   "files": {
     "scenario.json": {
-      "sha256": "83ae9ed0ce2f50bd05975183d8a981750ef0aecbe7fc7326bb2b22e302b7b1aa"
+      "sha256": "f0be594010ac174c505965e8fa14e60389d7638b48b0380a81953f4e70f7a919"
     },
     "decay.json": {
       "sha256": "a2a59ebacecf293a8abe7f5bf73c6a4360673cc24f97f823bad0363b675864c0"
@@ -25,10 +25,10 @@
       "sha256": "35c427a58a1557ed9d9e129f27f39e9869bcd8e9b71f4047aa44a11e8ce5ab7d"
     },
     "briefing.json": {
-      "sha256": "0a171b68b0db55625f7d579cc5be0825badc2b837749fcfb229b705b14872eea"
+      "sha256": "e6e33e134786e7f9b6da29bf81082e431ee95a7f80978455a18411bc8f20b129"
     },
     "benchmarks.json": {
-      "sha256": "580d0d43d9fe3988eb8fae11e910708ea129105f24e27799d7d942fec09cdf80"
+      "sha256": "abc5717f4cb655624af171814b3aacf688bbe1b879b7a0dbbea7e478609f0ab3"
     }
   },
   "sources": [
@@ -227,20 +227,39 @@
       "kind": "results_file",
       "origin": "results/phase6/gvpo/outcome_analysis.json",
       "detail": "gates G1 to G5, arm A, 3 seeds"
+    },
+    {
+      "file": "benchmarks.json",
+      "fields": "language_model.gvpo_arm_a.steps_per_run",
+      "kind": "results_file",
+      "origin": "results/phase6/gvpo/A_seed0_train_summary.json",
+      "detail": "steps_total; the exporter checks that all three seeds' train summaries agree"
     }
   ],
   "text_numbers": [
     {
       "file": "briefing.json",
-      "text": "about 1.13 times at its peak, orbit-averaged",
-      "source": "README.md, real-indices replay results (storm-time, orbit-averaged peak, x1.13)",
-      "note": "Words only. The figure comes from a run through NRLMSIS; no NRLMSIS output is exported as data."
+      "text": "about 1.34 times at the peak at one grid point",
+      "source": "README.md, real-indices replay results table (storm-time row: peak at one grid point x1.34, peak orbit-averaged x1.13)",
+      "note": "Words only. The figures come from a run through NRLMSIS; no NRLMSIS output is exported as data."
+    },
+    {
+      "file": "briefing.json",
+      "text": "about 1.13 times at the peak averaged around the orbit",
+      "source": "README.md, real-indices replay results table (storm-time row: peak at one grid point x1.34, peak orbit-averaged x1.13)",
+      "note": "Words only. The figures come from a run through NRLMSIS; no NRLMSIS output is exported as data."
     },
     {
       "file": "benchmarks.json",
-      "text": "about 1.13 times at its peak, orbit-averaged",
-      "source": "README.md, real-indices replay results (storm-time, orbit-averaged peak, x1.13)",
-      "note": "Words only. The figure comes from a run through NRLMSIS; no NRLMSIS output is exported as data."
+      "text": "about 1.34 times at the peak at one grid point",
+      "source": "README.md, real-indices replay results table (storm-time row: peak at one grid point x1.34, peak orbit-averaged x1.13)",
+      "note": "Words only. The figures come from a run through NRLMSIS; no NRLMSIS output is exported as data."
+    },
+    {
+      "file": "benchmarks.json",
+      "text": "about 1.13 times at the peak averaged around the orbit",
+      "source": "README.md, real-indices replay results table (storm-time row: peak at one grid point x1.34, peak orbit-averaged x1.13)",
+      "note": "Words only. The figures come from a run through NRLMSIS; no NRLMSIS output is exported as data."
     },
     {
       "file": "briefing.json",

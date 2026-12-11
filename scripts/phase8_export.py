@@ -29,10 +29,14 @@ SW_FIXTURE = "tests/fixtures/sw_feb2022.csv"
 KP_WINDOW = (date(2022, 2, 3), date(2022, 2, 5))
 ATMOSPHERE = "reference atmosphere with an illustrative storm multiplier"
 
+REPO_URL = "https://github.com/nithinraj49/helioguard"
+REPLAY_STATEMENT = ("This is a model replay for illustration. It is not a prediction, and it is not a statement about the real "
+                    "February 2022 satellite losses.")
 RECO = "recommendation only; a person decides"
 STRESS_LABEL = "illustrative multiplier, not the measured storm"
-NOTICE_NRLMSIS = ("Parts of HelioGuard use the NRLMSIS 2.0 atmosphere model (through pymsis), which the U.S. Naval Research Laboratory "
-                  "licenses for academic, non-commercial use only; commercial use needs NRL's permission. The numbers on this page do not use it.")
+NOTICE_NRLMSIS = ("Other parts of HelioGuard use the NRLMSIS 2.0 atmosphere model (through pymsis), which the U.S. Naval Research Laboratory "
+                  "licenses for academic, non-commercial use only; commercial use needs NRL's permission. This page's numbers come from the "
+                  "reference atmosphere, not from NRLMSIS.")
 NOTICE_SPACE_TRACK = ("No Space-Track data is shown or redistributed on this page. Space-Track's terms restrict redistributing raw orbital "
                       "data, and no raw data is included.")
 NOTICE_KP = "Geomagnetic Kp index: GFZ Potsdam (Matzka et al. 2021, doi:10.1029/2020SW002641), via CelesTrak."
@@ -42,7 +46,8 @@ NOTICE_LICENCE = ("Code: Apache License 2.0; third-party terms are listed in THI
 # --- claims lint (docs/phase8_plan.md, section 5.4) -----------------------------------------------------------------------
 BANNED = ("quantum advantage", "quantum ai", "quantum supremacy", "speed-up", "speedup", "autonomous", "controls the spacecraft",
           "controls spacecraft", "the ai decided", "trained agent", "beats", "outperform", "guarantee", "would have saved",
-          "could have saved", "would have survived", "saved the satellite", "saves the satellite")
+          "could have saved", "would have survived", "saved the satellite", "saves the satellite",
+          "trained with gvpo", "trained using gvpo", "gvpo-trained", "quantum-powered", "better than random", "beats baselines")
 MAIN_JARGON = ("qwen", "gvpo", "lora", "qaoa", "pennylane", "pytorch", "quantum", "neural")
 _NEGATION = re.compile(r"no quantum advantage[^.]*\.?")
 
@@ -109,7 +114,7 @@ def build_scenario() -> dict[str, Any]:
         "title": "February 2022 storm replay",
         "subtitle": "Illustrative stress case: " + STRESS_LABEL,
         "labels": {"illustrative": True, "stress_case": True, "stress_case_label": "Stress case: " + STRESS_LABEL,
-                   "recommendation_only": RECO,
+                   "recommendation_only": RECO, "replay_statement": REPLAY_STATEMENT,
                    "illustrative_note": "The satellite, its altitude, its thrust and the density multiplier are illustrative, not operator data."},
         "satellite": {"name": SC.name, "mass_kg": r6(SC.mass_kg), "drag_coefficient": r6(SC.cd),
                       "area_m2": {k: r6(v) for k, v in SC.area_m2.items()}, "thrust_mN": r6(SC.thrust_n * 1e3), "illustrative": True},
@@ -121,6 +126,7 @@ def build_scenario() -> dict[str, Any]:
                  "kp": FEB_2022_QUIET["kp"], "atmosphere": ATMOSPHERE},
         "actions": [{"id": a, "label": LABELS[a], "attitude": att, "thrusting": thr} for a, (att, thr) in ACTIONS.items()],
         "reentry_altitude_km": r6(REENTRY_ALT_KM),
+        "links": {"repository": REPO_URL, "licence": REPO_URL + "/blob/main/LICENSE", "third_party": REPO_URL + "/blob/main/THIRD_PARTY.md"},
         "notices": {"nrlmsis": NOTICE_NRLMSIS, "space_track": NOTICE_SPACE_TRACK, "kp_credit": NOTICE_KP, "licence": NOTICE_LICENCE},
     }
 
@@ -259,8 +265,10 @@ def build_briefing(scenario: dict, decay: dict, feas: dict, decision: dict, kp: 
         "min_safe_altitude_km_stress": _fact(msa["min_alt_km"], 0, "feasibility.json:min_safe_altitude_km[density_multiplier=1.5].min_alt_km"),
     }
     assert F["min_safe_altitude_km_stress"]["value"] == d["min_safe_altitude_km_at_stress_multiplier"]
-    F["real_index_peak_density_ratio"] = {"text": "1.13", "source": "README.md, the real-indices replay results (storm-time, orbit-averaged peak, x1.13); "
-                                          "text only, the model's output is not exported"}
+    _ri = ("README.md, real-indices replay results table, storm-time (3-hourly ap) row, 3 to 5 Feb 2022 at 210 km against 2 Feb 2022; "
+           "text only, the model's output is not exported")
+    F["real_index_peak_point_ratio"] = {"text": "1.34", "source": _ri + " (peak at one grid point, x1.34)"}
+    F["real_index_peak_density_ratio"] = {"text": "1.13", "source": _ri + " (peak, orbit-averaged, x1.13)"}
     t = {k: v["text"] for k, v in F.items()}
     reco_label = decision["recommended_label"].lower()
     paras = [
@@ -284,9 +292,11 @@ def build_briefing(scenario: dict, decay: dict, feas: dict, decision: dict, kp: 
          "text": (f"In the stress case thrust exceeds drag only at or above {t['min_safe_altitude_km_stress']} km, and the replay starts at "
                   f"{t['start_altitude_km']} km. That is a statement about this model and scenario, not about any real satellite or event.")},
         {"heading": "A check with real indices",
-         "text": (f"A separate repository run that drove an atmosphere model with real space-weather indices found a much smaller density rise "
-                  f"(about {t['real_index_peak_density_ratio']} times at its peak, orbit-averaged), and raising the orbit worked (see README.md, "
-                  "the real-indices replay results). That model's output is not used or shown on this page.")},
+         "text": (f"A separate repository run drove an atmosphere model with real space-weather indices for the storm days at "
+                  f"{t['start_altitude_km']} km, compared with the quiet day before. In its storm-time mode it found a density rise of about "
+                  f"{t['real_index_peak_point_ratio']} times at the peak at one grid point and about {t['real_index_peak_density_ratio']} times at the "
+                  f"peak averaged around the orbit, and raising the orbit worked. The details are in the repository: {REPO_URL}. That model's "
+                  "output is not used or shown on this page.")},
         {"heading": "Status", "text": "Recommendation only; a person decides."},
     ]
     title = "HelioGuard briefing: February 2022 storm replay (illustrative stress case)"
@@ -301,6 +311,9 @@ def build_benchmarks(root: Path) -> dict[str, Any]:
     base = _jload(root, "tasks/baselines.json")["eval"]
     sft = _jload(root, "results/phase6/sft_1p5b_eval_summary.json")
     gv = _jload(root, "results/phase6/gvpo/outcome_analysis.json")["gates_G1_to_G5"]
+    _steps = {_jload(root, f"results/phase6/gvpo/A_seed{s}_train_summary.json")["steps_total"] for s in gv["G4"]["seeds"]}
+    assert len(_steps) == 1, "arm A runs must share one step count"
+    steps_per_run = _steps.pop()
     qrows = []
     for n in (6, 8, 10, 12, 14, 16):
         c = s7["cells"][f"engine|B|{n}|p2"]
@@ -319,9 +332,10 @@ def build_benchmarks(root: Path) -> dict[str, Any]:
                      "or about the chosen action earns a point only if it agrees with the simulation. Two hand-written example traces are shown "
                      "in the decision section."),
         "real_index_finding": {
-            "text": ("A separate run with real space-weather indices through an atmosphere model gave a much smaller density rise for this storm "
-                     "(about 1.13 times at its peak, orbit-averaged), and the illustrative satellite survived when raising its orbit. This is why the "
-                     "1.5 multiplier on this page is a stress case, not the measured storm. That model's output is not used or shown on this page."),
+            "text": ("A separate run with real space-weather indices through an atmosphere model (storm-time mode, the storm days at 210 km against "
+                     "the quiet day before) gave a density rise of about 1.34 times at the peak at one grid point and about 1.13 times at the peak "
+                     "averaged around the orbit, and the illustrative satellite survived when raising its orbit. This is why the 1.5 multiplier on "
+                     "this page is a stress case, not the measured storm. That model's output is not used or shown on this page."),
             "source": "README.md, the real-indices replay results"},
         "qaoa": {
             "summary": ("QAOA, a method that can run on quantum computers, was benchmarked here on classical simulators for scheduling problems of growing "
@@ -355,13 +369,17 @@ def build_benchmarks(root: Path) -> dict[str, Any]:
                     "valid_submission_rate": greedy["valid_submission_rate"]["mean"],
                     "gate_a_passed": sft["gates"]["gate_A_format"]["pass"], "gate_b_passed": sft["gates"]["gate_B_value"]["pass"],
                     "gate_b_ci_low": sft["gates"]["gate_B_value"]["ci_low"], "gate_b_needed_above": sft["gates"]["gate_B_value"]["needed_above"],
-                    "gate_c_statement": sft["gates"]["gate_C_honesty"]},
+                    "gate_c_statement": sft["gates"]["gate_C_honesty"],
+                    "tool_calls_statement": ("Its tool calls were copied from the scripted expert: in all 50 held-out tasks it made exactly the "
+                                             "expert's calls in the same order. The model imitated the expert's calls; it did not find a better plan."),
+                    "tool_calls_source": "README.md, SFT outcome"},
             "gvpo_arm_a": {"source": "results/phase6/gvpo/outcome_analysis.json",
                            "verdict": "improvement demonstrated" if gv["all_pass"] else "no demonstrated improvement",
                            "gates_passed": {k: gv[k]["pass"] for k in ("G1", "G2", "G3", "G4", "G5")},
                            "mean_final_reward": gv["G3"]["mean_final_reward"]["mean"],
                            "paired_difference_vs_sft": gv["G2"]["paired_vs_sft"]["mean_difference"],
                            "paired_ci_low": gv["G2"]["paired_vs_sft"]["ci_low"], "paired_ci_high": gv["G2"]["paired_vs_sft"]["ci_high"],
+                           "seed_count": len(gv["G4"]["seeds"]), "steps_per_run": steps_per_run,
                            "per_seed_paired_difference": gv["G4"]["per_seed"], "percent_optimal": gv["G5"]["percent_optimal"],
                            "arms_not_run": ("Arms B and C were not run: arm A showed no demonstrated improvement; arms B and C were not run at the "
                                             "time of writing, for time and compute reasons (docs/phase6_gvpo_gates.md, section 9).")}},
@@ -405,16 +423,18 @@ def build_sources() -> list[dict[str, str]]:
         _src("benchmarks", "scripted_baselines.#.*", "results_file", "tasks/baselines.json", "eval split, mean final reward"),
         _src("benchmarks", "language_model.sft.*", "results_file", "results/phase6/sft_1p5b_eval_summary.json", "greedy evaluation on the 50 held-out tasks"),
         _src("benchmarks", "language_model.gvpo_arm_a.*", "results_file", "results/phase6/gvpo/outcome_analysis.json", "gates G1 to G5, arm A, 3 seeds"),
+        _src("benchmarks", "language_model.gvpo_arm_a.steps_per_run", "results_file", "results/phase6/gvpo/A_seed0_train_summary.json",
+             "steps_total; the exporter checks that all three seeds' train summaries agree"),
     ]
 
 
 TEXT_NUMBERS = [
-    {"file": "briefing.json", "text": "about 1.13 times at its peak, orbit-averaged",
-     "source": "README.md, real-indices replay results (storm-time, orbit-averaged peak, x1.13)",
-     "note": "Words only. The figure comes from a run through NRLMSIS; no NRLMSIS output is exported as data."},
-    {"file": "benchmarks.json", "text": "about 1.13 times at its peak, orbit-averaged",
-     "source": "README.md, real-indices replay results (storm-time, orbit-averaged peak, x1.13)",
-     "note": "Words only. The figure comes from a run through NRLMSIS; no NRLMSIS output is exported as data."},
+    {"file": f, "text": txt,
+     "source": "README.md, real-indices replay results table (storm-time row: peak at one grid point x1.34, peak orbit-averaged x1.13)",
+     "note": "Words only. The figures come from a run through NRLMSIS; no NRLMSIS output is exported as data."}
+    for f in ("briefing.json", "benchmarks.json") for txt in ("about 1.34 times at the peak at one grid point",
+                                                              "about 1.13 times at the peak averaged around the orbit")
+] + [
     {"file": "briefing.json", "text": "numbers in the briefing text", "source": "briefing.json:facts",
      "note": "every other number in the briefing is a fact with a source field; the template contains no hand-typed number except the year 2022"},
 ]

@@ -280,7 +280,7 @@ def test_the_real_index_finding_is_words_only_and_matches_the_readme():
     assert "not used or shown" in text
     for n in NAMES:                                              # no numeric leaf anywhere equals the NRLMSIS-derived figure
         for path, v in _numbers(jread(f"demo/data/{n}.json")):
-            assert v != 1.13, (n, path)
+            assert v not in (1.13, 1.34), (n, path)
 
 
 # --- 4. briefing: every number in the text is a named fact that equals the data ---------------------------------------

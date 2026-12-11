@@ -3,7 +3,7 @@
    <span data-text-key="file:path">. Tests compare both against the JSON files. */
 "use strict";
 
-const FILES = ["scenario", "decay", "feasibility", "decision", "kp_feb2022", "briefing"];
+const FILES = ["scenario", "decay", "feasibility", "decision", "kp_feb2022", "briefing", "benchmarks"];
 const SVGNS = "http://www.w3.org/2000/svg";
 const COLORS = { raise_orbit: "#5aa9ff", safe_mode_edge_on: "#ff8a2a", hold: "#b9c0ca" };
 const RECO_LINE = "Recommendation only; a person decides.";
@@ -17,10 +17,14 @@ function get(key) {
 
 // Round half to even on exact ties so the text matches a Python format of the same value (an exact half goes to the even digit).
 function fmt(value, decimals) {
-  const f = 10 ** decimals, s = value * f, frac = Math.abs(s - Math.trunc(s));
-  if (frac === 0.5) {
-    const lo = Math.floor(s);
-    return ((lo % 2 === 0 ? lo : lo + 1) / f).toFixed(decimals);
+  // Exact decimal expansion of the stored number: a true tie ends in 5 followed by zeros only. Anything else rounds as toFixed does.
+  const long = Math.abs(value).toFixed(Math.min(100, decimals + 40)), dot = long.indexOf(".");
+  const tail = long.slice(dot + 1 + decimals);
+  if (/^50*$/.test(tail)) {
+    const kept = long.slice(0, decimals === 0 ? dot : dot + 1 + decimals);
+    const lastDigit = Number(kept[kept.length - 1]);
+    if (lastDigit % 2 === 0) return (value < 0 ? "-" : "") + kept;
+    return (value < 0 ? -1 : 1) * (Number(kept) + 10 ** -decimals) === 0 ? kept : ((value < 0 ? -1 : 1) * (Number(kept) + 10 ** -decimals)).toFixed(decimals);
   }
   return value.toFixed(decimals);
 }
@@ -37,9 +41,11 @@ function svg(tag, attrs, ...kids) {
   for (const k of kids.flat()) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
   return e;
 }
-const num = (key, decimals) => el("span", { "data-key": key, "data-decimals": decimals }, fmt(get(key), decimals));
+// scale is for values stored as fractions and shown as percentages (data-scale says so in the DOM)
+const num = (key, decimals, scale) => el("span", { "data-key": key, "data-decimals": decimals, "data-scale": scale || null }, fmt(get(key) * (scale || 1), decimals));
 const txt = (key, attrs) => el("span", { "data-text-key": key, ...(attrs || {}) }, get(key));
 const stressLabel = () => txt("scenario:labels.stress_case_label", { "data-stress": "1", class: "stress" });
+const stressTag = () => el("span", { class: "tag stress-tag" }, "stress case");
 const reco = () => el("p", { class: "reco-line" }, RECO_LINE);
 
 // ---- Kp bars -------------------------------------------------------------------------------------------------------------
@@ -179,7 +185,7 @@ function renderPhysics() {
     const row = el("tr", {}, el("th", { scope: "row" }, "×", num(`${base}.density_multiplier`, 1)),
       el("td", {}, num(`${base}.min_alt_km`, 0), " km"),
       el("td", {}, num(`${base}.start_altitude_km`, 0), " km: ", el("span", { class: feasible ? "ok" : "bad" }, feasible ? "high enough" : "too low")));
-    if (idx === 1) row.firstElementChild.append(" ", stressLabel());
+    if (idx === 1) row.firstElementChild.append(" ", stressTag());
     tb.append(row);
   });
 }
@@ -196,7 +202,7 @@ function renderDecision() {
     el("p", {}, lasts ? "In the stress case it still re-enters, after " : "In the stress case it survives, ending at ",
       lasts ? num("decision:ranking.0.outcome.reentry_hour", 1) : num("decision:ranking.0.outcome.final_alt_km", 0),
       lasts ? " hours, so it delays re-entry but does not prevent it." : " km."),
-    el("p", { class: "note" }, "This is the ranking the physics tools give for this replay's stress case: ", stressLabel()),
+    el("p", { class: "note" }, "This is the ranking the physics tools give for this replay's stress case."),
     reco());
   const list = el("ol", { class: "rank" });
   d.ranking.forEach((r, i) => {
@@ -209,15 +215,15 @@ function renderDecision() {
       el("div", {}, el("strong", {}, txt(`${base}.label`)),
         el("div", {}, r.feasible ? "Possible; " : "Not possible, because thrust is below drag; ", ...out))));
   });
-  const rankCard = el("div", { class: "card decision-text" }, el("h3", {}, "How the actions rank"),
+  const rankCard = el("div", { class: "card decision-text" }, el("h3", {}, "How the actions rank ", stressTag()),
     el("p", {}, "Actions that are not physically possible rank last, whatever a simulation of them would show."), list, reco());
   const m = d.decision_that_mattered;
   const mattered = el("div", { class: "card decision-text" }, el("h3", {}, "The decision that mattered came earlier"),
     el("p", {}, "The replay starts at ", num("decision:decision_that_mattered.start_altitude_km", 0), " km. In the stress case, raising the orbit works only from ",
       num("decision:decision_that_mattered.min_safe_altitude_km_at_stress_multiplier", 0), " km, which is ",
-      num("decision:decision_that_mattered.shortfall_km", 1), " km higher. ", stressLabel()),
+      num("decision:decision_that_mattered.shortfall_km", 1), " km higher. ", stressTag()),
     el("p", {}, txt("decision:decision_that_mattered.scope")), reco());
-  body.append(recoCard, rankCard, mattered);
+  body.append(el("p", { class: "note" }, stressLabel()), recoCard, rankCard, mattered);
 }
 
 // ---- briefing and notices ------------------------------------------------------------------------------------------------
@@ -241,6 +247,89 @@ function renderBriefing() {
 function renderNotices() {
   const box = document.getElementById("notices");
   for (const k of ["nrlmsis", "space_track", "kp_credit", "licence"]) box.append(el("p", {}, txt(`scenario:notices.${k}`)));
+  const link = (key, label) => el("a", { href: get(`scenario:links.${key}`), rel: "noopener noreferrer", target: "_blank" }, label);
+  document.getElementById("footer-links").append("In the repository: ", link("repository", "source code"), " · ", link("licence", "licence"),
+    " · ", link("third_party", "third-party notices"));
+}
+
+// ---- Under the hood (collapsed; measured results only, copied from benchmarks.json) -------------------------------------------
+function renderHood() {
+  const body = document.getElementById("hood-body"), B = "benchmarks:";
+  const sec = (title, ...kids) => el("div", { class: "hood-sec" }, el("h3", {}, title), ...kids);
+  const p = (...k) => el("p", {}, ...k);
+  const table = (head, rows, cls) => el("div", { class: "table-wrap" }, el("table", { class: cls || null },
+    el("thead", {}, el("tr", {}, ...head.map((h) => el("th", { scope: "col" }, h)))), el("tbody", {}, ...rows)));
+
+  body.append(sec("How the numbers are made", p(txt(B + "how_numbers_are_made"))));
+
+  // tools and verifier
+  const tools = el("ul", {}, ...D.benchmarks.tools.map((t, i) => el("li", {}, el("code", {}, txt(`${B}tools.${i}.name`)), ": ", txt(`${B}tools.${i}.description`))));
+  const traces = D.decision.verifier_examples.traces.map((tr, i) => {
+    const base = `decision:verifier_examples.traces.${i}`;
+    const rows = tr.steps.map((s, j) => el("tr", {}, el("td", {}, el("code", {}, txt(`${base}.steps.${j}.step.type`))),
+      el("td", {}, num(`${base}.steps.${j}.reward`, 0)), el("td", {}, txt(`${base}.steps.${j}.reason`))));
+    return el("div", {}, el("h4", {}, txt(`${base}.name`)), p("Process reward: ", num(`${base}.process_reward`, 1)),
+      table(["Step", "Reward", "Check"], rows));
+  });
+  body.append(sec("Tools and verifier", p("The tools the replay calls:"), tools, p(txt(B + "verifier")),
+    p(txt("decision:verifier_examples.note")), ...traces));
+
+  // language-model experiments
+  const L = D.benchmarks.language_model, sft = `${B}language_model.sft`, gv = `${B}language_model.gvpo_arm_a`;
+  const gateInfo = [
+    ["G1", "Answers stay valid in every seed"],
+    ["G2", "Improvement over the SFT model is clearly above zero (paired, confidence interval)"],
+    ["G3", "Mean reward stays above the no-tool plan"],
+    ["G4", "Improvement is above zero in every seed taken alone"],
+    ["G5", "Share of optimal answers rises above the SFT model's"],
+  ];
+  const gateRows = gateInfo.map(([g, what]) => {
+    const ok = L.gvpo_arm_a.gates_passed[g];
+    return el("tr", { "data-gate": g, "data-pass": ok ? "true" : "false" }, el("th", { scope: "row" }, g), el("td", {}, what),
+      el("td", {}, el("span", { class: ok ? "ok" : "bad" }, ok ? "passed" : "failed")));
+  });
+  body.append(sec("Language-model experiments", p(txt(B + "language_model.summary")),
+    el("h4", {}, "SFT (fine-tuning on a scripted expert's traces)"),
+    el("ul", {},
+      el("li", {}, "Valid-submission rate: ", num(`${sft}.valid_submission_rate`, 1), ". The output format was learned (gate A ", L.sft.gate_a_passed ? "passed" : "failed", ")."),
+      el("li", {}, "Gate B ", el("span", { class: L.sft.gate_b_passed ? "ok" : "bad" }, L.sft.gate_b_passed ? "passed" : "failed"), ": mean final reward ",
+        num(`${sft}.greedy_mean_final_reward.mean`, 3), " (confidence interval ", num(`${sft}.greedy_mean_final_reward.ci_low`, 3), " to ",
+        num(`${sft}.greedy_mean_final_reward.ci_high`, 3), "); the lower end had to be above ", num(`${sft}.gate_b_needed_above`, 3), "."),
+      el("li", {}, txt(`${sft}.gate_c_statement`)),
+      el("li", {}, txt(`${sft}.tool_calls_statement`))),
+    el("h4", {}, "GVPO, arm A (a reinforcement-learning run that starts from the SFT model)"),
+    p(num(`${gv}.seed_count`, 0), " seeds, ", num(`${gv}.steps_per_run`, 0), " steps each. Result: ", el("strong", {}, txt(`${gv}.verdict`)),
+      ". Mean final reward ", num(`${gv}.mean_final_reward`, 3), "; paired difference from the SFT model ", num(`${gv}.paired_difference_vs_sft`, 3),
+      " (confidence interval ", num(`${gv}.paired_ci_low`, 3), " to ", num(`${gv}.paired_ci_high`, 3), ")."),
+    table(["Gate", "What it asks", "Outcome"], gateRows, "gates"),
+    p(txt(`${gv}.arms_not_run`)),
+    p("These experiments are not the source of any recommendation on this page.")));
+
+  // QAOA
+  const q = `${B}qaoa`;
+  const qrows = D.benchmarks.qaoa.family_b_engine_p2.map((r, i) => el("tr", {}, el("th", { scope: "row" }, num(`${q}.family_b_engine_p2.${i}.qubits`, 0)),
+    el("td", {}, num(`${q}.family_b_engine_p2.${i}.p_opt.mean`, 3)), el("td", {}, num(`${q}.family_b_engine_p2.${i}.p_uniform`, 5))));
+  body.append(sec("QAOA scheduling benchmark", p(txt(`${q}.summary`)),
+    table(["Qubits", "QAOA: chance of the best schedule in one run", "Random sampling: same chance"], qrows),
+    p("On a log scale the QAOA chance changed by about ", num(`${q}.slope_log10_per_qubit.slope`, 2), " per added qubit (confidence interval ",
+      num(`${q}.slope_log10_per_qubit.ci_low`, 2), " to ", num(`${q}.slope_log10_per_qubit.ci_high`, 2), "): ", txt(`${q}.slope_log10_per_qubit.verdict`),
+      ". Instances tested: ", num(`${q}.instances`, 0), ".")));
+
+  // hybrid QNN
+  const n = `${B}qnn`;
+  body.append(sec("Hybrid quantum density correction", p(txt(`${n}.summary`)),
+    el("ul", {},
+      el("li", {}, "Held-out storm: ", num(`${n}.may_2024_improvement`, 1, 100), "% against the ", num(`${n}.min_improvement_needed`, 0, 100), "% needed."),
+      el("li", {}, "Leave-one-storm-out mean: ", num(`${n}.leave_one_storm_out_mean_improvement`, 1, 100), "%."),
+      el("li", {}, "Parameters: ", num(`${n}.qnn_parameters`, 0), " in the quantum network, ", num(`${n}.mlp_parameters`, 0), " in the classical network of similar size."),
+      el("li", {}, D.benchmarks.qnn.tool_enabled ? "The tool is enabled." : "The tool is disabled: it failed its gates."))));
+
+  // scripted baselines and the real-index check
+  const brow = D.benchmarks.scripted_baselines.map((b, i) => el("tr", {}, el("th", { scope: "row" }, txt(`${B}scripted_baselines.${i}.name`)),
+    el("td", {}, num(`${B}scripted_baselines.${i}.mean_final_reward`, 3))));
+  body.append(sec("Scripted baselines", p("Mean final reward on the held-out planning tasks."), table(["Policy", "Mean final reward"], brow)),
+    sec("The real-index check", p(txt(`${B}real_index_finding.text`))),
+    sec("Data and licences", p("The data sources and licence notices are listed at the foot of the page.")));
 }
 
 // ---- 2D / 3D switch ------------------------------------------------------------------------------------------------------
@@ -287,7 +376,7 @@ async function main() {
   })));
   FILES.forEach((f, i) => { D[f] = loaded[i]; });
   for (const n of document.querySelectorAll("[data-text-key]")) n.textContent = get(n.getAttribute("data-text-key"));
-  renderKp(); renderSpec(); renderCharts(); renderOutcomes(); renderPhysics(); renderDecision(); renderBriefing(); renderNotices(); setupViews();
+  renderKp(); renderSpec(); renderCharts(); renderOutcomes(); renderPhysics(); renderDecision(); renderBriefing(); renderNotices(); renderHood(); setupViews();
   document.body.dataset.ready = "1";
 }
 main().catch((e) => fail(String(e.message || e)));

@@ -27,7 +27,7 @@ import phase8_export as ex  # noqa: E402
 
 RECO = "recommendation only; a person decides"
 STRESS = "illustrative multiplier, not the measured storm"
-DATA_FILES = ("scenario", "decay", "feasibility", "decision", "kp_feb2022", "briefing")
+DATA_FILES = ("scenario", "decay", "feasibility", "decision", "kp_feb2022", "briefing", "benchmarks")
 
 
 def _data() -> dict:
@@ -113,13 +113,14 @@ def no_view_names(text: str) -> str:
     return re.sub(r"\b[23]D\b", "", text)
 
 
-def visible_text(root: Node) -> str:
-    """Text a reader sees: no script, style, or title; the <pre> briefing counts."""
+def visible_text(root: Node, include_hood: bool = False) -> str:
+    """Text a reader sees: no script, style, or title; the <pre> briefing counts. The collapsed "Under the hood" section (where stack
+    words are allowed) is left out unless asked for, so the main-page checks apply to everything else."""
     skip = {"script", "style", "title", "head"}
     out: list[str] = []
 
     def rec(n: Node) -> None:
-        if n.tag in skip:
+        if n.tag in skip or (not include_hood and n.attrs.get("id") == "hood"):
             return
         for part in n.text_parts:
             if isinstance(part, str):
@@ -261,7 +262,7 @@ def test_every_data_key_number_equals_the_data(browser_run):
     assert len(keyed) >= 60, len(keyed)
     for n in keyed:
         value = _resolve(data, n.attrs["data-key"])
-        assert n.text().strip() == _fmt(value, int(n.attrs["data-decimals"])), (n.attrs["data-key"], n.text(), value)
+        assert n.text().strip() == _fmt(value * float(n.attrs.get("data-scale", "1")), int(n.attrs["data-decimals"])), (n.attrs["data-key"], n.text(), value)
 
 
 def test_every_text_key_equals_the_json_string(browser_run):
@@ -376,10 +377,3 @@ def test_page_makes_no_network_requests_beyond_local_files(browser_run):
     outside = [u for u in browser_run["seen"] if not u.startswith("http://127.0.0.1")]
     assert not outside, outside
     assert not browser_run["console_errors"], browser_run["console_errors"]
-
-
-def test_under_the_hood_is_not_on_the_page_yet(browser_run):
-    """Session 4 adds it; until then no stack words appear anywhere on the page."""
-    text = visible_text(browser_run["dom"]).lower()
-    for w in ex.MAIN_JARGON:
-        assert not re.search(rf"\b{w}\b", text), w

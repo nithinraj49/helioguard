@@ -7,6 +7,7 @@
     "stress_case": true,
     "stress_case_label": "Stress case: illustrative multiplier, not the measured storm",
     "recommendation_only": "recommendation only; a person decides",
+    "replay_statement": "This is a model replay for illustration. It is not a prediction, and it is not a statement about the real February 2022 satellite losses.",
     "illustrative_note": "The satellite, its altitude, its thrust and the density multiplier are illustrative, not operator data."
   },
   "satellite": {
@@ -58,8 +59,13 @@
     }
   ],
   "reentry_altitude_km": 150.0,
+  "links": {
+    "repository": "https://github.com/nithinraj49/helioguard",
+    "licence": "https://github.com/nithinraj49/helioguard/blob/main/LICENSE",
+    "third_party": "https://github.com/nithinraj49/helioguard/blob/main/THIRD_PARTY.md"
+  },
   "notices": {
-    "nrlmsis": "Parts of HelioGuard use the NRLMSIS 2.0 atmosphere model (through pymsis), which the U.S. Naval Research Laboratory licenses for academic, non-commercial use only; commercial use needs NRL's permission. The numbers on this page do not use it.",
+    "nrlmsis": "Other parts of HelioGuard use the NRLMSIS 2.0 atmosphere model (through pymsis), which the U.S. Naval Research Laboratory licenses for academic, non-commercial use only; commercial use needs NRL's permission. This page's numbers come from the reference atmosphere, not from NRLMSIS.",
     "space_track": "No Space-Track data is shown or redistributed on this page. Space-Track's terms restrict redistributing raw orbital data, and no raw data is included.",
     "kp_credit": "Geomagnetic Kp index: GFZ Potsdam (Matzka et al. 2021, doi:10.1029/2020SW002641), via CelesTrak.",
     "licence": "Code: Apache License 2.0; third-party terms are listed in THIRD_PARTY.md. Spacecraft values are illustrative, not operator data."
